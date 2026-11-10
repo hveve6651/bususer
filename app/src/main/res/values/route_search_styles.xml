@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="RouteSearchSecondaryButton" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/bg_route_secondary_button</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">#2163C5</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+    <style name="RouteSearchInput" parent="android:style/Widget.Material.EditText">
+        <item name="android:background">@drawable/bg_route_input</item>
+        <item name="android:backgroundTint">@null</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">#202936</item>
+        <item name="android:textColorHint">#667085</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:inputType">textPostalAddress</item>
+    </style>
+</resources>

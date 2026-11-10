@@ -11,7 +11,7 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.TextView
 import com.example.bususer.BottomNavigation.showMessage
-import com.example.bususer.TagoAPI.NearbyBusStop
+import com.example.bususer.BusAPI.NearbyBusStop
 import com.skt.Tmap.TMapMarkerItem
 import com.skt.Tmap.TMapPoint
 import com.skt.Tmap.TMapView
@@ -174,12 +174,12 @@ class NearbyMapActivity : Activity() {
 
         executor.execute {
             try {
-                val stops = TagoAPI.getNearbyStops(lat, lon)
+                val stops = BusAPI.getNearbyStops(lat, lon)
 
                 // API 결과의 각 정류장까지 실제 직선거리를 계산해 가까운 순서로 정렬한다.
                 val sortedStops = stops.sortedBy { stop ->
 
-                    TagoAPI.distanceMeters(
+                    BusAPI.distanceMeters(
                         lat,
                         lon,
                         stop.latitude,
@@ -323,7 +323,7 @@ class NearbyMapActivity : Activity() {
             BusStopActivity.createIntent(
                 this,
                 stop,
-                TagoAPI.distanceMeters(
+                BusAPI.distanceMeters(
                     latitude,
                     longitude,
                     stop.latitude,

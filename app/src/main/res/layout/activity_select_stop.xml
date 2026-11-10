@@ -135,7 +135,7 @@
 
                 </RadioGroup>
 
-                <!-- TAGO 정류장 조회가 진행 중일 때 표시 -->
+                <!-- 진주시 정류장 조회가 진행 중일 때 표시 -->
                 <ProgressBar
                     android:id="@+id/progressStops"
                     android:layout_width="40dp"

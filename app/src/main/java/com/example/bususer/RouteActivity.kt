@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Bundle
 import android.widget.Button
 import android.widget.FrameLayout
@@ -14,7 +15,7 @@ import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
 import com.example.bususer.BottomNavigation.showLongMessage
 import com.example.bususer.BottomNavigation.showMessage
-import com.example.bususer.TagoAPI.RouteStop
+import com.example.bususer.BusAPI.RouteStop
 import com.skt.Tmap.TMapMarkerItem
 import com.skt.Tmap.TMapPoint
 import com.skt.Tmap.TMapPolyLine
@@ -24,6 +25,7 @@ import java.util.concurrent.Executors
 class RouteActivity : Activity() {
 
     private val executor = Executors.newSingleThreadExecutor()
+    private val boardingGeofence by lazy { BoardingGeofence(this) }
 
     private lateinit var tMapView: TMapView
 
@@ -31,8 +33,10 @@ class RouteActivity : Activity() {
     private lateinit var txtStart: TextView
     private lateinit var txtEnd: TextView
     private lateinit var btnSelectStop: Button
+    private lateinit var btnReserveRoute: Button
 
     private lateinit var txtRouteSummary: TextView
+    private lateinit var txtRouteMapStatus: TextView
 
     private val boardingMarkerIcon by lazy {
         createStopMarkerIcon(StopMarkerType.BOARDING)
@@ -57,6 +61,10 @@ class RouteActivity : Activity() {
 
     // 지도에 선택 구간을 그릴 때 사용하는 노선의 전체 정류장 목록이다.
     private var busStops: List<RouteStop> = emptyList()
+
+    @Volatile
+    private var roadRequestVersion = 0
+    private val roadPathCache = mutableMapOf<String, List<List<BusRouteAPI.Point>>>()
 
     private enum class StopMarkerType {
         BOARDING,
@@ -192,7 +200,9 @@ class RouteActivity : Activity() {
         txtStart = findViewById(R.id.txtStart)
         txtEnd = findViewById(R.id.txtEnd)
         btnSelectStop = findViewById(R.id.btnSelectStop)
+        btnReserveRoute = findViewById(R.id.btnReserveRoute)
         txtRouteSummary = findViewById(R.id.txtRouteSummary)
+        txtRouteMapStatus = findViewById(R.id.txtRouteMapStatus)
         findViewById<TextView>(R.id.txtRouteTitle).text =
             routeNumber?.let {
                 getString(R.string.route_title_format, it)
@@ -224,9 +234,11 @@ class RouteActivity : Activity() {
             )
 
             // 지도가 준비된 뒤에만 노선 정류장을 조회하고 표시한다.
+            txtRouteMapStatus.setText(R.string.stops_loading)
             loadBusStops()
 
         } catch (e: Exception) {
+            txtRouteMapStatus.text = getString(R.string.tmap_init_failed_format, e.message.orEmpty())
             showLongMessage(
                 getString(
                     R.string.tmap_init_failed_format,
@@ -247,9 +259,9 @@ class RouteActivity : Activity() {
                         getString(R.string.select_route_from_home)
                     )
                 val resolvedRouteId = routeId.orEmpty().ifBlank {
-                    TagoAPI.getRouteId(selectedRouteNumber)
+                    BusAPI.getRouteId(selectedRouteNumber)
                 }
-                val stops = TagoAPI.getRouteStops(resolvedRouteId)
+                val stops = BusAPI.getRouteStops(resolvedRouteId)
 
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
@@ -280,6 +292,7 @@ class RouteActivity : Activity() {
 
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
+                    txtRouteMapStatus.text = getString(R.string.stop_query_failed_format, e.message.orEmpty())
                     showLongMessage(
                         getString(
                             R.string.stop_query_failed_format,
@@ -322,12 +335,15 @@ class RouteActivity : Activity() {
 
     // 전체 노선에서 승차 정류장부터 선택한 하차 정류장까지의 구간을 찾아 그린다.
     private fun showSelectedRoute() {
+        if (!::tMapView.isInitialized) return
 
+        roadRequestVersion++
         // 이전 선택 결과가 남지 않도록 기존 경로선과 정류장 마커를 먼저 삭제한다.
-        tMapView.removeTMapPolyLine(ROUTE_LINE_ID)
+        tMapView.removeAllTMapPolyLine()
         tMapView.removeAllMarkerItem()
 
         if (busStops.isEmpty()) {
+            txtRouteMapStatus.setText(R.string.route_coordinates_insufficient)
             return
         }
 
@@ -341,7 +357,7 @@ class RouteActivity : Activity() {
             }
         } else {
             val selectedDestinationName = selectedStopName
-                ?: return showMessage(
+                ?: return showMapMessage(
                     getString(R.string.select_alighting_guide)
                 )
             busStops.indexOfFirst {
@@ -350,17 +366,17 @@ class RouteActivity : Activity() {
         }
 
         if (startIndex == -1) {
-            showMessage(getString(R.string.boarding_stop_not_found))
+            showMapMessage(getString(R.string.boarding_stop_not_found))
             return
         }
 
         if (endIndex == -1) {
-            showMessage(getString(R.string.alighting_stop_not_found))
+            showMapMessage(getString(R.string.alighting_stop_not_found))
             return
         }
 
         if (endIndex <= startIndex) {
-            showMessage(
+            showMapMessage(
                 getString(R.string.select_alighting_after_boarding)
             )
             return
@@ -377,20 +393,84 @@ class RouteActivity : Activity() {
         }
 
         if (validStops.size < 2) {
-            showMessage(
+            showMapMessage(
                 getString(R.string.route_coordinates_insufficient)
             )
             return
         }
 
-        // 승차·중간·하차 정류장을 서로 다른 점 모양으로 표시한다.
-        showSelectedMarkers(validStops)
-
-        // 선택 구간의 정류장 좌표를 순서대로 연결해 파란 경로선을 그린다.
-        drawSelectedRouteLine(validStops)
+        // 좌표가 없는 끝 정류장을 다른 정류장으로 잘못 표시하지 않도록 전체 구간을 전달한다.
+        showSelectedMarkers(selectedStops)
 
         // 선택 구간 전체가 보이도록 지도의 중심과 확대 수준을 조정한다.
         moveCameraToRoute(validStops)
+        if (!hasValidCoordinates(selectedStops.first()) || !hasValidCoordinates(selectedStops.last())) {
+            txtRouteMapStatus.setText(R.string.route_road_missing_coordinates)
+            return
+        }
+        loadRoadPath(selectedStops)
+    }
+
+    private fun loadRoadPath(stops: List<RouteStop>) {
+        if (!hasValidCoordinates(stops.first()) || !hasValidCoordinates(stops.last())) return
+        val coordinates = stops.filter { hasValidCoordinates(it) }.map {
+            BusRouteAPI.Point(it.latitude!!, it.longitude!!)
+        }
+        val points = coordinates.filterIndexed { index, point ->
+            index == 0 || point != coordinates[index - 1]
+        }
+        if (points.size < 2) {
+            txtRouteMapStatus.setText(R.string.route_road_missing_coordinates)
+            return
+        }
+        val cacheKey = points.joinToString(";") { "${it.latitude},${it.longitude}" }
+        roadPathCache[cacheKey]?.let {
+            drawRoadPath(it, stops.size - 1)
+            return
+        }
+        val version = roadRequestVersion
+        txtRouteMapStatus.setText(R.string.route_road_loading)
+        executor.execute {
+            val result = runCatching {
+                val paths = mutableListOf<List<BusRouteAPI.Point>>()
+                // 출발 + 경유 5개 + 도착을 묶고, 마지막 지점부터 다음 구간을 이어 조회한다.
+                val sections = points.windowed(size = 7, step = 6, partialWindows = true)
+                    .filter { it.size >= 2 }
+                for (section in sections) {
+                    if (version != roadRequestVersion) return@execute
+                    paths.addAll(TmapAPI.getRoadPath(section))
+                }
+                paths.toList()
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || version != roadRequestVersion) return@runOnUiThread
+                result.fold({ paths ->
+                    roadPathCache[cacheKey] = paths
+                    drawRoadPath(paths, stops.size - 1)
+                }, { error ->
+                    txtRouteMapStatus.text = getString(R.string.route_road_failed, error.message.orEmpty())
+                })
+            }
+        }
+    }
+
+    private fun drawRoadPath(paths: List<List<BusRouteAPI.Point>>, stopCount: Int) {
+        tMapView.removeAllTMapPolyLine()
+        paths.forEachIndexed { index, points ->
+            val line = TMapPolyLine().apply {
+                setLineColor(Color.rgb(33, 99, 197))
+                setLineWidth(6f)
+                points.forEach { addLinePoint(TMapPoint(it.latitude, it.longitude)) }
+            }
+            tMapView.addTMapPolyLine("${ROUTE_LINE_ID}_$index", line)
+        }
+        moveCameraToPoints(paths.flatten().map { TMapPoint(it.latitude, it.longitude) })
+        txtRouteMapStatus.text = getString(R.string.route_road_legend, stopCount)
+    }
+
+    private fun showMapMessage(message: String) {
+        txtRouteMapStatus.text = message
+        showMessage(message)
     }
 
     // 첫 정류장은 승차, 마지막은 하차, 나머지는 중간 정류장 마커를 사용한다.
@@ -399,6 +479,7 @@ class RouteActivity : Activity() {
     ) {
 
         stops.forEachIndexed { index, stop ->
+            if (!hasValidCoordinates(stop)) return@forEachIndexed
 
             val latitude = stop.latitude ?: return@forEachIndexed
             val longitude = stop.longitude ?: return@forEachIndexed
@@ -410,7 +491,7 @@ class RouteActivity : Activity() {
                 )
 
                 setName(stop.name)
-                setPosition(0.5f, 0.5f)
+                setPosition(0.5f, if (index == 0 || index == stops.lastIndex) 1f else 0.5f)
                 setIcon(
                     when (index) {
                         0 -> boardingMarkerIcon
@@ -422,7 +503,11 @@ class RouteActivity : Activity() {
                 setVisible(TMapMarkerItem.VISIBLE)
 
                 setCanShowCallout(true)
-                setCalloutTitle(stop.name)
+                setCalloutTitle(when (index) {
+                    0 -> getString(R.string.route_map_boarding_callout, stop.name)
+                    stops.lastIndex -> getString(R.string.route_map_alighting_callout, stop.name)
+                    else -> stop.name
+                })
             }
 
             tMapView.addMarkerItem(
@@ -433,67 +518,37 @@ class RouteActivity : Activity() {
     }
 
     private fun createStopMarkerIcon(type: StopMarkerType): Bitmap {
-        val size = (18 * resources.displayMetrics.density).toInt()
-            .coerceAtLeast(18)
-        val center = size / 2f
-        val radius = when (type) {
-            StopMarkerType.INTERMEDIATE -> size * 0.27f
-            else -> size * 0.36f
+        val density = resources.displayMetrics.density
+        if (type == StopMarkerType.INTERMEDIATE) {
+            val size = (18 * density).toInt().coerceAtLeast(18)
+            val bitmap = createBitmap(size, size)
+            val canvas = Canvas(bitmap)
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+            canvas.drawCircle(size / 2f, size / 2f, size * 0.27f, paint)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 2 * density
+            paint.color = Color.rgb(33, 99, 197)
+            canvas.drawCircle(size / 2f, size / 2f, size * 0.27f, paint)
+            return bitmap
         }
-        val strokeWidth = (2 * resources.displayMetrics.density)
-            .coerceAtLeast(2f)
-        val bitmap = createBitmap(size, size)
+
+        // 승하차 지점은 추천 지도와 같은 글자 마커로 강조한다.
+        val bitmap = createBitmap((48 * density).toInt(), (30 * density).toInt())
         val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        paint.style = Paint.Style.FILL
-        paint.color = when (type) {
-            StopMarkerType.BOARDING -> Color.rgb(37, 99, 235)
-            StopMarkerType.INTERMEDIATE -> Color.WHITE
-            StopMarkerType.ALIGHTING -> Color.rgb(210, 76, 60)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (type == StopMarkerType.BOARDING) Color.rgb(33, 99, 197)
+                else Color.rgb(220, 128, 54)
         }
-        canvas.drawCircle(center, center, radius, paint)
-
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = strokeWidth
-        paint.color = if (type == StopMarkerType.INTERMEDIATE) {
-            Color.rgb(37, 99, 235)
-        } else {
-            Color.WHITE
-        }
-        canvas.drawCircle(center, center, radius, paint)
-
+        canvas.drawRoundRect(RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
+            8 * density, 8 * density, paint)
+        paint.color = Color.WHITE
+        paint.textSize = 12 * density
+        paint.textAlign = Paint.Align.CENTER
+        val label = getString(if (type == StopMarkerType.BOARDING)
+            R.string.route_map_boarding_marker else R.string.route_map_alighting_marker)
+        val baseline = bitmap.height / 2f - (paint.ascent() + paint.descent()) / 2f
+        canvas.drawText(label, bitmap.width / 2f, baseline, paint)
         return bitmap
-    }
-
-    // 좌표가 있는 정류장만 순서대로 연결해 파란 경로선을 만든다.
-    private fun drawSelectedRouteLine(
-        stops: List<RouteStop>
-    ) {
-
-        val polyLine = TMapPolyLine().apply {
-
-            setLineColor(
-                Color.rgb(37, 99, 235)
-            )
-
-            setLineWidth(5.0f)
-        }
-
-        stops.forEach { stop ->
-
-            val latitude = stop.latitude ?: return@forEach
-            val longitude = stop.longitude ?: return@forEach
-
-            polyLine.addLinePoint(
-                TMapPoint(latitude, longitude)
-            )
-        }
-
-        tMapView.addTMapPolyLine(
-            ROUTE_LINE_ID,
-            polyLine
-        )
     }
 
     // 모든 정류장 좌표의 범위를 계산해 선택 구간이 한 화면에 들어오게 한다.
@@ -501,13 +556,14 @@ class RouteActivity : Activity() {
         stops: List<RouteStop>
     ) {
 
-        val latitudes = stops.mapNotNull {
-            it.latitude
-        }
+        moveCameraToPoints(stops.filter { hasValidCoordinates(it) }.map {
+            TMapPoint(it.latitude!!, it.longitude!!)
+        })
+    }
 
-        val longitudes = stops.mapNotNull {
-            it.longitude
-        }
+    private fun moveCameraToPoints(points: List<TMapPoint>) {
+        val latitudes = points.map { it.latitude }
+        val longitudes = points.map { it.longitude }
 
         if (latitudes.isEmpty() || longitudes.isEmpty()) {
             return
@@ -544,6 +600,8 @@ class RouteActivity : Activity() {
     }
 
     private fun updateStopInfo() {
+        btnReserveRoute.isEnabled = !routeId.isNullOrBlank() && !routeNumber.isNullOrBlank() &&
+            selectedReservationStops() != null
 
         val startName = boardingStopName
         val endName = selectedStopName
@@ -584,8 +642,10 @@ class RouteActivity : Activity() {
             .setOnClickListener { BottomNavigation.navigateHome(this) }
 
         btnSelectStop.setOnClickListener {
+            boardingGeofence.cancel()
             openSelectStopScreen()
         }
+        btnReserveRoute.setOnClickListener { reserveSelectedRoute() }
 
         BottomNavigation.setup(
             this,
@@ -594,6 +654,49 @@ class RouteActivity : Activity() {
             R.id.navBooking,
             R.id.navProfile
         )
+    }
+
+    private fun selectedReservationStops(): Pair<RouteStop, RouteStop>? {
+        val boardingIndex = findBoardingStopIndex(busStops)
+        val alightingIndex = if (!selectedStopId.isNullOrBlank()) {
+            busStops.indexOfFirst { it.id == selectedStopId }
+        } else {
+            val name = selectedStopName?.trim()?.takeIf { it.isNotBlank() } ?: return null
+            busStops.indexOfFirst { it.name.trim() == name }
+        }
+        if (boardingIndex < 0 || alightingIndex <= boardingIndex) return null
+        val boarding = busStops[boardingIndex]
+        val alighting = busStops[alightingIndex]
+        if (boarding.id.isBlank() || alighting.id.isBlank()) return null
+        return boarding to alighting
+    }
+
+    private fun reserveSelectedRoute() {
+        val stops = selectedReservationStops()
+        val currentRouteId = routeId
+        val currentRouteNumber = routeNumber
+        if (stops == null || currentRouteId.isNullOrBlank() || currentRouteNumber.isNullOrBlank()) {
+            showMessage(R.string.local_reservation_select_stops)
+            return
+        }
+        val reservation = ReservationStore.Reservation(
+            routeId = currentRouteId,
+            routeNumber = currentRouteNumber,
+            boardingStopId = stops.first.id,
+            boardingStopName = stops.first.name,
+            alightingStopId = stops.second.id,
+            alightingStopName = stops.second.name,
+            boardingLatitude = stops.first.latitude,
+            boardingLongitude = stops.first.longitude
+        )
+        boardingGeofence.cancel()
+        btnReserveRoute.isEnabled = false
+        boardingGeofence.check(reservation.boardingLatitude, reservation.boardingLongitude) { allowed ->
+            if (allowed) {
+                ReservationActivity.saveAndOpen(this, reservation)
+            }
+            updateStopInfo()
+        }
     }
 
     private fun openSelectStopScreen() {
@@ -659,7 +762,21 @@ class RouteActivity : Activity() {
         }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        boardingGeofence.onRequestPermissionsResult(requestCode)
+    }
+
+    override fun onStop() {
+        boardingGeofence.cancel()
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        boardingGeofence.cancel()
+        roadRequestVersion++
         executor.shutdownNow()
         super.onDestroy()
     }

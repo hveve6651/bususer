@@ -14,7 +14,7 @@ import android.widget.TextView
 import com.example.bususer.BottomNavigation.dp
 import com.example.bususer.BottomNavigation.showLongMessage
 import com.example.bususer.BottomNavigation.showMessage
-import com.example.bususer.TagoAPI.RouteStop
+import com.example.bususer.BusAPI.RouteStop
 import java.util.concurrent.Executors
 
 class SelectStopActivity : Activity() {
@@ -133,11 +133,11 @@ class SelectStopActivity : Activity() {
         executor.execute {
             try {
                 val resolvedRouteId = routeId.ifBlank {
-                    TagoAPI.getRouteId(routeNumber)
+                    BusAPI.getRouteId(routeNumber)
                 }
 
                 // 노선 ID가 전달되지 않았다면 버스 번호로 ID를 먼저 찾는다.
-                val allStops = TagoAPI.getRouteStops(resolvedRouteId)
+                val allStops = BusAPI.getRouteStops(resolvedRouteId)
 
                 val startIndexById = if (boardingStopId.isNotBlank()) {
                     allStops.indexOfFirst { it.id == boardingStopId }
@@ -181,7 +181,7 @@ class SelectStopActivity : Activity() {
                         e.message.orEmpty()
                     )
 
-                    showLongMessage(getString(R.string.tago_lookup_failed))
+                    showLongMessage(getString(R.string.bus_lookup_failed))
                 }
             }
         }

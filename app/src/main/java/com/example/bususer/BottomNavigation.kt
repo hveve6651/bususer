@@ -27,7 +27,7 @@ object BottomNavigation {
             navigateTo(ReservationActivity::class.java)
         }
         findViewById<View>(profileViewId).setOnClickListener {
-            showMessage(R.string.profile_not_connected)
+            navigateTo(ProfileActivity::class.java)
         }
     }
 

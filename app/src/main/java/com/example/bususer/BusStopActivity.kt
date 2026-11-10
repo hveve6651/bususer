@@ -14,8 +14,8 @@ import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import com.example.bususer.BottomNavigation.dp
 import com.example.bususer.BottomNavigation.showMessage
-import com.example.bususer.TagoAPI.BusArrivalInfo
-import com.example.bususer.TagoAPI.NearbyBusStop
+import com.example.bususer.BusAPI.BusArrivalInfo
+import com.example.bususer.BusAPI.NearbyBusStop
 import java.util.concurrent.Executors
 import kotlin.math.ceil
 
@@ -86,7 +86,7 @@ class BusStopActivity : Activity() {
         // 네트워크 작업은 화면이 멈추지 않도록 별도 스레드에서 실행한다.
         executor.execute {
             try {
-                val arrivals = TagoAPI.getBusArrivals(stopId)
+                val arrivals = BusAPI.getBusArrivals(stopId)
                 // View 변경은 메인(UI) 스레드에서만 수행한다.
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) displayBusArrivals(arrivals)

@@ -1,0 +1,5 @@
+# Copy to local.properties and set your Android SDK path and API keys.
+# sdk.dir=/path/to/Android/sdk
+JINJU_BUS_API_KEY=
+KAKAO_REST_API_KEY=
+TMAP_API_KEY=

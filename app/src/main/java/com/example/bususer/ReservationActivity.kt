@@ -1,10 +1,38 @@
 package com.example.bususer
 
 import android.app.Activity
+import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.view.isVisible
+import com.example.bususer.BottomNavigation.showMessage
+import com.example.bususer.ReservationStore.BoardingStatus
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
 
 class ReservationActivity : Activity() {
+    companion object {
+        // 두 경로 화면에서 예약 저장 결과 안내와 목록 이동을 동일하게 처리한다.
+        fun saveAndOpen(activity: Activity, reservation: ReservationStore.Reservation) {
+            try {
+                val added = ReservationStore.add(activity, reservation)
+                activity.showMessage(if (added) R.string.local_reservation_added
+                    else R.string.local_reservation_duplicate)
+                activity.startActivity(Intent(activity, ReservationActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                })
+            } catch (_: Exception) {
+                activity.showMessage(R.string.local_reservation_save_failed)
+            }
+        }
+    }
+
+    private val boardingGeofence by lazy { BoardingGeofence(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -22,4 +50,171 @@ class ReservationActivity : Activity() {
             BottomNavigation.navigateHome(this)
         }
     }
+
+    override fun onResume() {
+        super.onResume()
+        // 이미 열려 있던 예약 탭으로 돌아온 경우에도 새 내역을 다시 읽는다.
+        showReservations()
+        syncReservations()
+    }
+
+    private fun syncReservations() {
+        val owner = runCatching { AuthAPI.reservationOwner(this) }.getOrNull()
+        ReservationSync.sync(this) { error ->
+            runOnUiThread {
+                if (isFinishing || isDestroyed || runCatching { AuthAPI.reservationOwner(this) }.getOrNull() != owner)
+                    return@runOnUiThread
+                showReservations()
+                findViewById<TextView>(R.id.reservationSyncStatus).text = error ?: "서버 예약과 동기화했습니다."
+            }
+        }
+    }
+
+    private fun showReservations() {
+        val container = findViewById<LinearLayout>(R.id.reservationList)
+        val count = findViewById<TextView>(R.id.reservationCount)
+        val empty = findViewById<View>(R.id.reservationEmpty)
+        val scroll = findViewById<View>(R.id.reservationScroll)
+        container.removeAllViews()
+        try {
+            val reservations = ReservationStore.getAll(this)
+            count.text = getString(R.string.local_reservation_count, reservations.size)
+            empty.isVisible = reservations.isEmpty()
+            scroll.isVisible = reservations.isNotEmpty()
+            val dateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Locale.KOREA)
+            for (reservation in reservations) {
+                val card = layoutInflater.inflate(R.layout.item_reservation, container, false)
+                card.findViewById<TextView>(R.id.reservationRouteNumber).text =
+                    reservation.routeTitle.ifBlank {
+                        getString(R.string.route_title_format, reservation.routeNumber)
+                    }
+                val recommended = reservation.routeKey.isNotBlank() || reservation.routeSnapshot.isNotBlank()
+                card.findViewById<Button>(R.id.btnReservationDetails).apply {
+                    isVisible = recommended
+                    setOnClickListener {
+                        startActivity(RecommendedRouteActivity.createReservationIntent(this@ReservationActivity, reservation.id))
+                    }
+                }
+                // 추천 경로 예약은 탑승 예약 전에도 상세 버튼 옆에서 삭제할 수 있다.
+                card.findViewById<Button>(R.id.btnDeleteReservation).apply {
+                    isVisible = recommended
+                    setOnClickListener { button -> cancelReservation(reservation, button, deleting = true) }
+                }
+                card.findViewById<TextView>(R.id.reservationBoardingStop).text =
+                    getString(R.string.boarding_value_format, reservation.boardingStopName)
+                card.findViewById<TextView>(R.id.reservationAlightingStop).text =
+                    getString(R.string.alighting_value_format, reservation.alightingStopName)
+                card.findViewById<TextView>(R.id.reservationRouteDetails).apply {
+                    isVisible = reservation.routeDetails.isNotBlank()
+                    text = reservation.routeDetails
+                }
+                card.findViewById<TextView>(R.id.reservationSavedAt).text =
+                    getString(R.string.local_reservation_saved_time, dateFormat.format(Date(reservation.createdAt)))
+                val state = reservation.boardingStatus
+                card.findViewById<Button>(R.id.btnConfirmBoarding).apply {
+                    isVisible = state != BoardingStatus.PENDING
+                    isEnabled = state != BoardingStatus.COMPLETED
+                    setText(when (state) {
+                        BoardingStatus.BOARDED -> R.string.ride_resume
+                        BoardingStatus.COMPLETED -> R.string.local_reservation_alighting_done
+                        else -> R.string.local_reservation_confirm_boarding
+                    })
+                    setOnClickListener {
+                        if (state == BoardingStatus.BOARDED && reservation.rideVehicleId.isNotBlank()) {
+                            startActivity(RideActivity.createIntent(this@ReservationActivity, reservation.id))
+                        } else {
+                            startActivity(BusRouteActivity.createBoardingIntent(this@ReservationActivity, reservation.id))
+                        }
+                    }
+                }
+                card.findViewById<Button>(R.id.btnCancelReservation).apply {
+                    val pending = state == BoardingStatus.PENDING
+                    setText(if (pending) R.string.local_reservation_reserve_boarding
+                        else R.string.local_reservation_cancel)
+                    if (pending) {
+                        setBackgroundResource(R.drawable.bg_route_primary_button)
+                        setTextColor(Color.WHITE)
+                    }
+                    setOnClickListener { button ->
+                        if (pending) requestBoardingReservation(reservation, button)
+                        else cancelReservation(reservation, button)
+                    }
+                }
+                container.addView(card)
+            }
+        } catch (_: Exception) {
+            empty.isVisible = false
+            scroll.isVisible = false
+            count.setText(R.string.local_reservation_load_failed)
+        }
+    }
+
+    private fun requestBoardingReservation(reservation: ReservationStore.Reservation, button: View) {
+        boardingGeofence.cancel()
+        val point = ReservationStore.boardingPoint(reservation)
+        button.isEnabled = false
+        boardingGeofence.check(point?.latitude, point?.longitude) { allowed ->
+            button.isEnabled = true
+            if (allowed) advanceBoarding(reservation, button)
+        }
+    }
+
+    private fun advanceBoarding(reservation: ReservationStore.Reservation, button: View) {
+        button.isEnabled = false
+        try {
+            val updated = ReservationStore.advanceBoarding(this, reservation.id, reservation.boardingStatus)
+            val message = if (!updated) R.string.local_reservation_state_changed else when (reservation.boardingStatus) {
+                BoardingStatus.PENDING -> R.string.local_reservation_boarding_reserved
+                BoardingStatus.RESERVED -> R.string.local_reservation_boarding_confirmed
+                BoardingStatus.BOARDED -> R.string.local_reservation_alighting_confirmed
+                BoardingStatus.COMPLETED -> R.string.local_reservation_state_changed
+            }
+            showMessage(message)
+            showReservations()
+            syncReservations()
+        } catch (_: Exception) {
+            button.isEnabled = true
+            showMessage(R.string.local_reservation_state_failed)
+        }
+    }
+
+    private fun cancelReservation(
+        reservation: ReservationStore.Reservation, button: View, deleting: Boolean = false
+    ) {
+        // 위치 확인 중인 예약을 삭제하면 뒤늦은 탑승 처리도 중단한다.
+        boardingGeofence.cancel()
+        button.isEnabled = false
+        try {
+            val cancelled = ReservationStore.cancel(this, reservation.id)
+            showMessage(when {
+                !cancelled -> R.string.local_reservation_cancel_missing
+                deleting -> R.string.local_reservation_deleted
+                else -> R.string.local_reservation_cancelled
+            })
+            showReservations()
+            syncReservations()
+        } catch (_: Exception) {
+            button.isEnabled = true
+            showMessage(if (deleting) R.string.local_reservation_delete_failed
+                else R.string.local_reservation_cancel_failed)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        boardingGeofence.onRequestPermissionsResult(requestCode)
+    }
+
+    override fun onStop() {
+        boardingGeofence.cancel()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        boardingGeofence.cancel()
+        super.onDestroy()
+    }
+
 }

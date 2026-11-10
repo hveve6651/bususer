@@ -1,7 +1,6 @@
 package com.example.bususer
 
 import android.app.Activity
-import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -16,8 +15,8 @@ import androidx.core.graphics.toColorInt
 import androidx.core.widget.doAfterTextChanged
 import com.example.bususer.BottomNavigation.dp
 import com.example.bususer.BottomNavigation.showMessage
-import com.example.bususer.TagoAPI.BusRouteSearchResult
-import com.example.bususer.TagoAPI.NearbyBusStop
+import com.example.bususer.BusAPI.BusRouteSearchResult
+import com.example.bususer.BusAPI.NearbyBusStop
 import java.util.concurrent.Executors
 
 class SearchActivity : Activity() {
@@ -35,7 +34,7 @@ class SearchActivity : Activity() {
     private var currentLat = TmapAPI.TEST_LATITUDE
     private var currentLon = TmapAPI.TEST_LONGITUDE
 
-    // 검색 중 화면이 멈추지 않도록 TAGO 요청은 별도 스레드에서 실행한다.
+    // 검색 중 화면이 멈추지 않도록 진주시 버스 API 요청은 별도 스레드에서 실행한다.
     private val searchExecutor =
         Executors.newSingleThreadExecutor()
 
@@ -131,7 +130,7 @@ class SearchActivity : Activity() {
                 // 전체 또는 정류장 필터일 때 정류장 결과를 요청한다.
                 val stopResults =
                     if (filter != R.id.radioBus) {
-                        TagoAPI.searchStops(keyword)
+                        BusAPI.searchStops(keyword)
                     } else {
                         emptyList()
                     }
@@ -139,7 +138,7 @@ class SearchActivity : Activity() {
                 // 전체 또는 버스 필터일 때 버스 노선 결과를 요청한다.
                 val routeResults =
                     if (filter != R.id.radioStop) {
-                        TagoAPI.searchRoutes(keyword)
+                        BusAPI.searchRoutes(keyword)
                     } else {
                         emptyList()
                     }
@@ -193,7 +192,7 @@ class SearchActivity : Activity() {
 
                 android.util.Log.e(
                     "BUSUSER_SEARCH",
-                    "TAGO 검색 실패",
+                    "진주시 버스 검색 실패",
                     e
                 )
 
@@ -248,75 +247,14 @@ class SearchActivity : Activity() {
     // 정류장 이름·번호·현재 위치와의 거리를 보여주는 카드를 만든다.
     private fun addStopCard(stop: NearbyBusStop) {
 
-        val distance = TagoAPI.distanceMeters(
+        val distance = BusAPI.distanceMeters(
             currentLat,
             currentLon,
             stop.latitude,
             stop.longitude
         )
 
-        val card = createCard()
-
-        val nameView = TextView(this).apply {
-
-            text = stop.name
-            textSize = 18f
-
-            setTypeface(
-                null,
-                Typeface.BOLD
-            )
-
-            setTextColor(
-                "#202936".toColorInt()
-            )
-        }
-
-        val numberView = TextView(this).apply {
-
-            text = if (stop.number.isNotBlank()) {
-                getString(R.string.stop_number_format, stop.number)
-            } else {
-                getString(R.string.stop_id_format, stop.id)
-            }
-
-            textSize = 13f
-
-            setTextColor(
-                "#667085".toColorInt()
-            )
-
-            setPadding(
-                0,
-                dp(6),
-                0,
-                0
-            )
-        }
-
-        val distanceView = TextView(this).apply {
-
-            text = getString(
-                R.string.distance_meters_format,
-                distance.toInt()
-            )
-            textSize = 14f
-
-            setTextColor(
-                "#667085".toColorInt()
-            )
-
-            setPadding(
-                0,
-                dp(8),
-                0,
-                0
-            )
-        }
-
-        card.addView(nameView)
-        card.addView(numberView)
-        card.addView(distanceView)
+        val card = StopCard.create(this, stop, distance)
 
         card.setOnClickListener {
             openBusStopActivity(stop, distance)
@@ -330,7 +268,7 @@ class SearchActivity : Activity() {
         route: BusRouteSearchResult
     ) {
 
-        val card = createCard()
+        val card = StopCard.createContainer(this)
 
         val numberView = TextView(this).apply {
 
@@ -419,36 +357,6 @@ class SearchActivity : Activity() {
         }
 
         resultContainer.addView(card)
-    }
-
-    // 정류장 카드와 버스 카드가 함께 사용하는 여백과 배경을 설정한다.
-    private fun createCard(): LinearLayout {
-
-        return LinearLayout(this).apply {
-
-            orientation = LinearLayout.VERTICAL
-
-            setPadding(
-                dp(16),
-                dp(16),
-                dp(16),
-                dp(16)
-            )
-
-            setBackgroundResource(
-                R.drawable.bg_card
-            )
-
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = dp(12)
-            }
-
-            isClickable = true
-            isFocusable = true
-        }
     }
 
     // 정류장 카드를 누르면 선택한 정류장 ID와 거리를 상세 화면에 전달한다.

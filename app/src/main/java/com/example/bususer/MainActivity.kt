@@ -3,7 +3,6 @@ package com.example.bususer
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Typeface
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -13,9 +12,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.graphics.toColorInt
-import com.example.bususer.BottomNavigation.dp
-import com.example.bususer.TagoAPI.NearbyBusStop
+import com.example.bususer.BusAPI.NearbyBusStop
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
@@ -86,7 +83,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnRouteSearch.setOnClickListener {
-            startActivity(Intent(this, RouteActivity::class.java))
+            startActivity(Intent(this, RouteSearchActivity::class.java).apply {
+                putExtra(SearchActivity.EXTRA_CURRENT_LATITUDE, currentLat)
+                putExtra(SearchActivity.EXTRA_CURRENT_LONGITUDE, currentLon)
+            })
         }
         BottomNavigation.setup(
             this,
@@ -206,15 +206,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 두 번째 작업: TAGO API에서 현재 좌표 기준 300m 이내 정류장을 가져온다.
+        // 두 번째 작업: 진주시 버스 API에서 현재 좌표 기준 300m 이내 정류장을 가져온다.
         apiExecutor.execute {
             try {
-                val stops = TagoAPI.getNearbyStops(
+                val stops = BusAPI.getNearbyStops(
                     latitude,
                     longitude
                 )
                     .map { stop ->
-                        stop to TagoAPI.distanceMeters(
+                        stop to BusAPI.distanceMeters(
                             latitude, longitude,
                             stop.latitude, stop.longitude
                         )
@@ -261,63 +261,14 @@ class MainActivity : AppCompatActivity() {
         )
 
         for (stop in stops) {
-            val distance = TagoAPI.distanceMeters(
+            val distance = BusAPI.distanceMeters(
                 currentLat, currentLon, stop.latitude, stop.longitude
             )
 
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(16), dp(16), dp(16), dp(16))
-                setBackgroundResource(R.drawable.bg_card)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(12) }
-                tag = stop.id
-                isClickable = true
-                isFocusable = true
-            }
-
-            val nameView = TextView(this).apply {
-                text = stop.name
-                textSize = 18f
-                setTextColor("#202936".toColorInt())
-                setTypeface(null, Typeface.BOLD)
-            }
-
-            val numberView = TextView(this).apply {
-                text = if (stop.number.isNotBlank()) {
-                    getString(R.string.stop_number_format, stop.number)
-                } else {
-                    getString(R.string.stop_id_format, stop.id)
-                }
-                textSize = 13f
-                setTextColor("#667085".toColorInt())
-                setPadding(0, dp(6), 0, 0)
-            }
-
-            val directionView = TextView(this).apply {
-                text = directionCache[stop.id]
-                    ?: getString(R.string.direction_loading)
-                textSize = 14f
-                setTextColor("#1565C0".toColorInt())
-                setPadding(0, dp(10), 0, dp(6))
-            }
-
-            val distanceView = TextView(this).apply {
-                text = getString(
-                    R.string.distance_meters_format,
-                    distance.toInt()
-                )
-                textSize = 14f
-                setTextColor("#667085".toColorInt())
-                setPadding(0, dp(8), 0, 0)
-            }
-
-            card.addView(nameView)
-            card.addView(numberView)
-            card.addView(directionView)
-            card.addView(distanceView)
+            val card = StopCard.create(
+                this, stop, distance,
+                directionCache[stop.id] ?: getString(R.string.direction_loading)
+            )
             card.setOnClickListener { openBusStopActivity(stop, distance) }
             nearbyStopContainer.addView(card)
 
@@ -333,7 +284,7 @@ class MainActivity : AppCompatActivity() {
         apiExecutor.execute {
             try {
                 // 여러 노선의 다음 정류장을 비교해 이 정류장의 대표 방면을 구한다.
-                val direction = TagoAPI.getStopDirection(nodeId)
+                val direction = BusAPI.getStopDirection(nodeId)
                 runOnUiThread {
                     directionLoading.remove(nodeId)
                     if (isFinishing || isDestroyed) return@runOnUiThread

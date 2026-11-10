@@ -1,5 +1,12 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+// 앱의 API 키는 Git에서 제외되는 local.properties에서 읽는다.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -8,7 +15,16 @@ android {
         version = release(37)
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
+        listOf("JINJU_BUS_API_KEY", "KAKAO_REST_API_KEY", "TMAP_API_KEY").forEach { name ->
+            val value = localProperties.getProperty(name, "").trim()
+            buildConfigField("String", name,
+                "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+        }
         applicationId = "com.example.bususer"
         minSdk = 24
         targetSdk = 37

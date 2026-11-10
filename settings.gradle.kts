@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BUSUSER"
+rootProject.name = "BUSUSER_COPY"
 include(":app")

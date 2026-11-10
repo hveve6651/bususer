@@ -1,6 +1,9 @@
 package com.example.bususer
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.widget.Button
+import com.example.bususer.BottomNavigation.showMessage
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -16,8 +19,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import com.example.bususer.BottomNavigation.dp
-import com.example.bususer.TagoAPI.RouteBusLocation
-import com.example.bususer.TagoAPI.RouteStop
+import com.example.bususer.BusAPI.RouteBusLocation
+import com.example.bususer.BusAPI.RouteStop
 import java.util.concurrent.Executors
 
 class BusRouteActivity : Activity() {
@@ -26,6 +29,10 @@ class BusRouteActivity : Activity() {
         private const val EXTRA_ROUTE_ID = "routeId"
         private const val EXTRA_ROUTE_NUMBER = "routeNumber"
         private const val EXTRA_STOP_ID = "stopId"
+        private const val EXTRA_RESERVATION_ID = "boardingReservationId"
+
+        fun createBoardingIntent(context: Context, reservationId: String): Intent =
+            Intent(context, BusRouteActivity::class.java).putExtra(EXTRA_RESERVATION_ID, reservationId)
         private const val LOCATION_REFRESH_MS = 60_000L
 
         fun createIntent(
@@ -52,6 +59,8 @@ class BusRouteActivity : Activity() {
     private var routeId = ""
     private var routeNumber = ""
     private var selectedStopId = ""
+    private var boardingReservationId: String? = null
+    private var boardingLegIndex = 0
 
     private var routeStops: List<RouteStop> = emptyList()
     private var busLocations: List<RouteBusLocation> = emptyList()
@@ -67,7 +76,7 @@ class BusRouteActivity : Activity() {
             if (routeStops.isNotEmpty()) {
                 loadBusLocations()
             }
-            handler.postDelayed(this, LOCATION_REFRESH_MS)
+            handler.postDelayed(this, if (boardingReservationId != null) 15_000L else LOCATION_REFRESH_MS)
         }
     }
 
@@ -82,6 +91,12 @@ class BusRouteActivity : Activity() {
         routeStopContainer = findViewById(R.id.routeStopContainer)
 
         findViewById<View>(R.id.btnBack).setOnClickListener { finish() }
+
+        boardingReservationId = intent.getStringExtra(EXTRA_RESERVATION_ID)
+        if (boardingReservationId != null) {
+            loadBoardingRoute()
+            return
+        }
 
         routeId = intent.getStringExtra(EXTRA_ROUTE_ID).orEmpty()
         routeNumber = intent.getStringExtra(EXTRA_ROUTE_NUMBER).orEmpty()
@@ -104,6 +119,62 @@ class BusRouteActivity : Activity() {
         loadRouteStops()
     }
 
+    // 추천 경로는 각 환승 구간에 맞는 노선과 지원 번호를 사용자가 확인한다.
+    private fun loadBoardingRoute() {
+        tvRouteStatus.setText(R.string.ride_loading)
+        executor.execute {
+            val result = runCatching {
+                val reservation = ReservationStore.getAll(this).firstOrNull { it.id == boardingReservationId }
+                    ?: error(getString(R.string.local_reservation_cancel_missing))
+                val leg = ReservationStore.rideLegs(reservation).getOrNull(reservation.completedRideLegs)
+                    ?: error(getString(R.string.ride_leg_missing))
+                val routes = if (reservation.routeId.startsWith("jinju:") && reservation.routeSnapshot.isBlank()) {
+                    listOf(BusAPI.BusRouteSearchResult(reservation.routeId, leg.routeNumber, "", leg.from, leg.to))
+                } else BusAPI.searchRoutes(leg.routeNumber).filter { it.number == leg.routeNumber }
+                Triple(reservation, leg, routes)
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                result.fold({ (reservation, leg, routes) ->
+                    boardingLegIndex = reservation.completedRideLegs
+                    tvRouteNumber.text = getString(R.string.bus_number_format, leg.routeNumber)
+                    tvRouteInfo.text = getString(R.string.ride_select_instruction, leg.from, leg.to)
+                    fun selectRoute(route: BusAPI.BusRouteSearchResult) {
+                        routeId = route.id
+                        routeNumber = route.number
+                        loadRouteStops()
+                    }
+                    when (routes.size) {
+                        0 -> tvRouteStatus.setText(R.string.ride_no_matching_route)
+                        1 -> selectRoute(routes.first())
+                        else -> AlertDialog.Builder(this).setTitle(R.string.ride_choose_variant)
+                            .setItems(routes.map { "${it.number} · ${it.type} · ${it.startStop} → ${it.endStop}" }.toTypedArray()) { _, index ->
+                                selectRoute(routes[index])
+                            }.setNegativeButton(android.R.string.cancel) { _, _ -> finish() }.show()
+                    }
+                }, { error -> tvRouteStatus.text = error.message })
+            }
+        }
+    }
+
+    private fun selectBoardingBus(bus: RouteBusLocation) {
+        val id = boardingReservationId ?: return
+        AlertDialog.Builder(this).setTitle(R.string.ride_confirm_vehicle)
+            .setMessage(getString(R.string.ride_vehicle_confirmation, routeNumber, bus.vehicleNumber, bus.directionName))
+            .setPositiveButton(R.string.local_reservation_confirm_boarding) { _, _ ->
+                try {
+                    val saved = ReservationStore.boardVehicle(this, id, routeId, bus.vehicleId,
+                        bus.vehicleNumber, boardingLegIndex)
+                    if (saved) {
+                        startActivity(RideActivity.createIntent(this, id))
+                        finish()
+                    } else showMessage(R.string.local_reservation_state_changed)
+                } catch (_: Exception) {
+                    showMessage(R.string.local_reservation_state_failed)
+                }
+            }.setNegativeButton(android.R.string.cancel, null).show()
+    }
+
     override fun onStart() {
         super.onStart()
         // 화면이 다시 보이면 60초 간격의 실시간 버스 위치 갱신을 시작한다.
@@ -124,7 +195,7 @@ class BusRouteActivity : Activity() {
         // 먼저 고정된 노선 순서를 불러온 뒤, 그 위에 실시간 버스 위치를 표시한다.
         executor.execute {
             try {
-                val stops = TagoAPI.getRouteStops(routeId)
+                val stops = BusAPI.getRouteStops(routeId)
 
                 runOnUiThread {
                     if (isFinishing || isDestroyed) {
@@ -179,7 +250,7 @@ class BusRouteActivity : Activity() {
         executor.execute {
             try {
                 val locations =
-                    TagoAPI.getRouteBusLocations(routeId)
+                    BusAPI.getRouteBusLocations(routeId, forceRefresh = boardingReservationId != null)
 
                 runOnUiThread {
                     isLoadingLocations = false
@@ -332,8 +403,19 @@ class BusRouteActivity : Activity() {
                 )
             )
 
-            row.setOnClickListener {
-                startActivity(BusStopActivity.createIntent(this, stop.id, stop.name))
+            if (boardingReservationId == null) {
+                row.setOnClickListener {
+                    startActivity(BusStopActivity.createIntent(this, stop.id, stop.name))
+                }
+            } else {
+                row.isClickable = false
+                busesHere.forEach { bus ->
+                    infoColumn.addView(Button(this).apply {
+                        text = getString(R.string.ride_select_vehicle, bus.vehicleNumber, bus.directionName)
+                        isEnabled = RideTracking.isFresh(bus.updatedAt) && bus.latitude != null && bus.longitude != null
+                        setOnClickListener { selectBoardingBus(bus) }
+                    })
+                }
             }
 
             routeStopContainer.addView(row)

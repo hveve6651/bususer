@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_card"
+    android:orientation="vertical"
+    android:padding="18dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="top"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/reservationRouteNumber"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_gravity="center_vertical"
+            android:textColor="#2163C5"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnReservationDetails"
+            style="@style/RouteSearchSecondaryButton"
+            android:layout_width="64dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:text="@string/local_reservation_detail_button"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnDeleteReservation"
+            style="@style/RouteSearchSecondaryButton"
+            android:layout_width="64dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:text="@string/local_reservation_delete"
+            android:textColor="#C65A47"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/reservationBoardingStop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textColor="#202936"
+        android:textSize="15sp" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="12dp"
+        android:background="#E4E7EC" />
+
+    <TextView
+        android:id="@+id/reservationAlightingStop"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#C65A47"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/reservationRouteDetails"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:lineSpacingExtra="5dp"
+        android:textColor="#475467"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/reservationSavedAt"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textColor="#667085"
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/btnConfirmBoarding"
+        style="@style/RouteSearchSecondaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_route_primary_button"
+        android:minHeight="48dp"
+        android:paddingVertical="12dp"
+        android:text="@string/local_reservation_confirm_boarding"
+        android:textColor="#FFFFFF"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btnCancelReservation"
+        style="@style/RouteSearchSecondaryButton"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="?android:attr/selectableItemBackground"
+        android:text="@string/local_reservation_cancel"
+        android:textColor="#C65A47" />
+</LinearLayout>

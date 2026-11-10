@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="route_selected_map_title">선택한 탑승 구간</string>
+    <string name="route_map_boarding_marker">승차</string>
+    <string name="route_map_alighting_marker">하차</string>
+    <string name="route_map_boarding_callout">승차 · %1$s</string>
+    <string name="route_map_alighting_callout">하차 · %1$s</string>
+    <string name="route_road_loading">정류장을 지나는 도로 경로를 연결하고 있습니다…</string>
+    <string name="route_road_legend">파란색 선: 정류장 경유 도로 · 흰색 점: 경유 정류장\n%1$d개 정류장 이동 · 마커를 누르면 정류장 이름을 볼 수 있습니다.\n정류장을 순서대로 경유하는 자동차 길찾기 경로입니다.</string>
+    <string name="route_road_failed">도로 경로를 불러오지 못했습니다. 정류장 위치만 표시합니다.\n%1$s</string>
+    <string name="route_road_missing_coordinates">승하차 정류장의 좌표가 부족해 도로 경로를 조회할 수 없습니다. 확인된 정류장 위치만 표시합니다.</string>
+</resources>

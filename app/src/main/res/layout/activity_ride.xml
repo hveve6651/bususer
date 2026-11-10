@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="16dp"
+    android:background="#F4F5F8" android:fitsSystemWindows="true">
+    <!-- 승차 중에는 홈, 뒤로, 하단 탭 등 다른 화면으로 이동하는 버튼을 두지 않는다. -->
+    <TextView android:id="@+id/rideTitle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textSize="20sp"
+        android:textStyle="bold" android:textColor="#202936" />
+    <TextView android:id="@+id/rideVehicle" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:textSize="16sp" android:textColor="#2163C5" />
+    <TextView android:id="@+id/ridePlan" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:textSize="14sp" android:textColor="#475467" />
+    <FrameLayout android:id="@+id/rideMap" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginTop="16dp" android:background="#FFFFFF"
+        android:contentDescription="@string/ride_map_description" />
+    <TextView android:id="@+id/rideMapNotice" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/ride_map_legend"
+        android:textSize="12sp" android:textColor="#667085" android:layout_marginTop="8dp" />
+    <ProgressBar android:id="@+id/rideProgress" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="4dp"
+        android:indeterminate="true" android:visibility="gone" />
+    <TextView android:id="@+id/rideStatus" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:text="@string/ride_loading" android:textSize="13sp" android:textColor="#475467"
+        android:accessibilityLiveRegion="polite" />
+    <TextView android:id="@+id/rideNextStop" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp"
+        android:textSize="17sp" android:textStyle="bold" android:textColor="#202936" />
+    <Button android:id="@+id/rideConfirmPlanned" style="@style/RouteSearchSecondaryButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:layout_marginTop="12dp"
+        android:text="@string/ride_confirm_planned" />
+    <Button android:id="@+id/rideAlight" style="@style/RouteSearchSecondaryButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="52dp" android:layout_marginTop="12dp"
+        android:background="@drawable/bg_route_primary_button" android:textColor="#FFFFFF"
+        android:text="@string/ride_reserve_alighting" android:enabled="false" />
+</LinearLayout>
