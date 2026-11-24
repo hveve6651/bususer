@@ -159,7 +159,7 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
 
                     tvLocation.text = if (TmapAPI.USE_TEST_LOCATION) {
                         getString(R.string.test_location_format, address)
@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
 
                     tvLocation.text = if (TmapAPI.USE_TEST_LOCATION) {
                         getString(R.string.test_location_address_failed)
@@ -190,22 +190,10 @@ class MainActivity : AppCompatActivity() {
         // 두 번째 작업: 진주시 버스 API에서 현재 좌표 기준 300m 이내 정류장을 가져온다.
         apiExecutor.execute {
             try {
-                val stops = BusAPI.getNearbyStops(
-                    latitude,
-                    longitude
-                )
-                    .map { stop ->
-                        stop to BusAPI.distanceMeters(
-                            latitude, longitude,
-                            stop.latitude, stop.longitude
-                        )
-                    }
-                    .filter { (_, distance) -> distance <= 300f }
-                    .sortedBy { (_, distance) -> distance }
-                    .map { (stop, _) -> stop }
+                val stops = BusAPI.getNearbyStops(latitude, longitude)
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
 
                     allStops = stops
                     currentLat = latitude
@@ -216,7 +204,7 @@ class MainActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
                 runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isScreenClosed) {
                         tvStopStatus.text = getString(
                             R.string.stop_query_failed_format,
                             e.message.orEmpty()
@@ -270,7 +258,7 @@ class MainActivity : AppCompatActivity() {
                 val direction = BusAPI.getStopDirection(nodeId)
                 runOnUiThread {
                     directionLoading.remove(nodeId)
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
                     directionCache[nodeId] = direction
                     updateDirectionViews(nodeId, direction)
                 }
@@ -278,7 +266,7 @@ class MainActivity : AppCompatActivity() {
                 Log.e("BUSUSER_DIRECTION", "방면 조회 실패: $nodeId", e)
                 runOnUiThread {
                     directionLoading.remove(nodeId)
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isScreenClosed) {
                         updateDirectionViews(
                             nodeId,
                             getString(R.string.direction_lookup_failed)

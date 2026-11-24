@@ -22,24 +22,18 @@ class BusApplication : Application(), Application.ActivityLifecycleCallbacks {
         if (activity is RideActivity || activity.isFinishing) return
         try {
             val reservation = ReservationStore.activeRide(activity) ?: return
-            val intent = RideActivity.createIntent(activity, reservation.id)
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            activity.startActivity(intent)
+            activity.startActivity(
+                RideActivity.createIntent(activity, reservation.id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            )
         } catch (error: Exception) {
             Log.w("BUSUSER_RIDE", "탑승 상태를 복원하지 못했습니다.", error)
         }
     }
 
-    // 화면 생성 시 추가 작업은 없다.
     override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
-    // 화면 시작 시 추가 작업은 없다.
     override fun onActivityStarted(activity: Activity) = Unit
-    // 화면 일시 정지 시 탑승 기록은 저장소에 유지된다.
     override fun onActivityPaused(activity: Activity) = Unit
-    // 화면이 가려져도 탑승 기록을 삭제하지 않는다.
     override fun onActivityStopped(activity: Activity) = Unit
-    // 탑승 기록은 예약 저장소를 사용하므로 여기서 따로 저장하지 않는다.
     override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-    // 화면 종료 시 추가 작업은 없다.
     override fun onActivityDestroyed(activity: Activity) = Unit
 }

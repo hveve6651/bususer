@@ -167,7 +167,7 @@ object BusAPI {
                 connection.readTimeout = 10000
                 val status = connection.responseCode
                 check(status == 200) { "진주시 버스 API HTTP 오류: $status" }
-                val text = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val text = connection.inputStream.readResponseText()
                 // 인증 오류가 XML로 반환되는 경우 JSON 파싱 오류 대신 원인을 안내한다.
                 check(text.trimStart().startsWith("{")) {
                     "진주시 버스 API 응답을 확인할 수 없습니다. 인증키와 활용신청 승인을 확인해 주세요."
@@ -201,8 +201,7 @@ object BusAPI {
             val latitude = item.text("lttd").toDoubleOrNull()
             val longitude = item.text("lgtd").toDoubleOrNull()
             if (id.isBlank() || name.isBlank() || latitude == null || longitude == null ||
-                !latitude.isFinite() || !longitude.isFinite() ||
-                latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+                !isValidCoordinate(latitude, longitude)
             ) {
                 null
             } else {
@@ -218,8 +217,7 @@ object BusAPI {
 
     // 전체 정류장 목록을 재사용하고, 현재 위치에서 300m 이내인 정류장만 반환한다.
     fun getNearbyStops(latitude: Double, longitude: Double): List<NearbyBusStop> {
-        if (!latitude.isFinite() || !longitude.isFinite() ||
-            latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+        if (!isValidCoordinate(latitude, longitude)
         ) return emptyList()
         return getAllStops().map { stop ->
             stop to distanceMeters(latitude, longitude, stop.latitude, stop.longitude)
@@ -325,8 +323,7 @@ object BusAPI {
                 section.sortedBy { it.optInt("sqno") }.mapNotNull { item ->
                     val lat = item.text("lttd").toDoubleOrNull()
                     val lng = item.text("lgtd").toDoubleOrNull()
-                    if (lat == null || lng == null || !lat.isFinite() || !lng.isFinite() ||
-                        lat !in -90.0..90.0 || lng !in -180.0..180.0) null
+                    if (lat == null || lng == null || !isValidCoordinate(lat, lng)) null
                     else RouteAPI.Point(lat, lng)
                 }
             }.filterValues { it.size >= 2 }

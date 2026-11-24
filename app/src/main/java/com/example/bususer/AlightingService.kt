@@ -198,8 +198,8 @@ class AlightingService : Service() {
             bus.latitude == null || bus.longitude == null || busTime == null ||
             !user.hasAccuracy() || !user.accuracy.isFinite() || user.accuracy !in 0f..30f ||
             userAge !in 0..15_000 || busAge !in 0..30_000 || kotlin.math.abs(user.time - busTime) > 20_000 ||
-            !validPoint(user.latitude, user.longitude) || !validPoint(bus.latitude, bus.longitude) ||
-            !validPoint(target.latitude, target.longitude)) {
+            !isValidCoordinate(user.latitude, user.longitude) || !isValidCoordinate(bus.latitude, bus.longitude) ||
+            !isValidCoordinate(target.latitude, target.longitude)) {
             detector.reset()
             statusRes = R.string.ride_auto_waiting
             return
@@ -227,10 +227,6 @@ class AlightingService : Service() {
             notifications.notify(QUESTION_ID, notification(ride, true))
         }
     }
-
-    // 잘못된 좌표가 거리 계산에 들어가지 않도록 검사한다.
-    private fun validPoint(lat: Double, lng: Double) =
-        lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0
 
     // 잠금 화면에서는 알림만 표시하고, 사용자가 누르면 탑승 화면에서 확인한다.
     private fun notification(ride: ReservationStore.Reservation, question: Boolean): Notification {
@@ -261,7 +257,8 @@ class AlightingService : Service() {
         handler.removeCallbacksAndMessages(null)
         executor.shutdownNow()
         runCatching { manager.removeUpdates(locationListener) }
-        wakeLock?.let { if (it.isHeld) it.release() }
+        val lock = wakeLock
+        if (lock != null && lock.isHeld) lock.release()
         notifications.cancel(QUESTION_ID)
         stopForeground(STOP_FOREGROUND_REMOVE)
         statusRes = R.string.ride_auto_waiting

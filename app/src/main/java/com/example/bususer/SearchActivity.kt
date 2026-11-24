@@ -145,8 +145,7 @@ class SearchActivity : Activity() {
                 runOnUiThread {
 
                     if (
-                        isFinishing ||
-                        isDestroyed ||
+                        isScreenClosed ||
                         version != searchVersion
                     ) {
                         return@runOnUiThread
@@ -198,8 +197,7 @@ class SearchActivity : Activity() {
                 runOnUiThread {
 
                     if (
-                        !isFinishing &&
-                        !isDestroyed &&
+                        !isScreenClosed &&
                         version == searchVersion
                     ) {
                         tvStatus.text = getString(

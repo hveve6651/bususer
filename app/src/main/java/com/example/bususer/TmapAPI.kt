@@ -55,9 +55,7 @@ object TmapAPI {
                 throw Exception("TMAP 주소 조회 오류: ${connection.responseCode}")
             }
 
-            val response = connection.inputStream
-                .bufferedReader()
-                .use { it.readText() }
+            val response = connection.inputStream.readResponseText()
 
             val info = JSONObject(response)
                 .getJSONObject("addressInfo")
@@ -102,10 +100,10 @@ object TmapAPI {
             connection.setRequestProperty("appKey", TMAP_API_KEY)
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             connection.setRequestProperty("Accept", "application/json")
-            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            connection.writeJsonBody(body)
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val response = stream.readResponseText()
             val json = JSONObject(response)
             if (status !in 200..299) {
                 val message = json.optJSONObject("error")?.optString("message").orEmpty()
@@ -123,7 +121,7 @@ object TmapAPI {
                     val pair = coordinates.getJSONArray(j)
                     val lng = pair.optDouble(0, Double.NaN)
                     val lat = pair.optDouble(1, Double.NaN)
-                    if (lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0) {
+                    if (isValidCoordinate(lat, lng)) {
                         path.add(RouteAPI.Point(lat, lng))
                     }
                 }
@@ -195,3 +193,7 @@ internal fun TMapView.showRoutePoints(points: List<TMapPoint>) {
         else -> 14
     })
 }
+
+// 좌표가 위도·경도의 유효 범위에 있는지 확인한다.
+internal fun isValidCoordinate(lat: Double, lng: Double): Boolean =
+    lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0

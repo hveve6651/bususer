@@ -89,11 +89,14 @@ class RideActivity : AppCompatActivity() {
             val id = intent.getStringExtra(EXTRA_RESERVATION)
             reservation = ReservationStore.getAll(this).firstOrNull { it.id == id }
                 ?: error(getString(R.string.local_reservation_detail_missing))
-            check(reservation.pendingPaymentLeg > 0 ||
-                (reservation.boardingStatus == BoardingStatus.BOARDED && reservation.rideVehicleId.isNotBlank()))
+            if (reservation.pendingPaymentLeg > 0) {
+                openReservations()
+                return
+            }
+            check(reservation.boardingStatus == BoardingStatus.BOARDED && reservation.rideVehicleId.isNotBlank())
             val legs = ReservationStore.rideLegs(reservation)
             totalLegs = legs.size
-            val leg = legs.getOrNull(if (reservation.pendingPaymentLeg > 0) reservation.pendingPaymentLeg - 1 else reservation.completedRideLegs) ?: error(getString(R.string.ride_leg_missing))
+            val leg = legs.getOrNull(reservation.completedRideLegs) ?: error(getString(R.string.ride_leg_missing))
             findViewById<TextView>(R.id.rideTitle).text = getString(R.string.ride_title, leg.routeNumber)
             findViewById<TextView>(R.id.rideVehicle).text = getString(R.string.ride_vehicle, reservation.rideVehicleNumber)
             boardingStopName = leg.from
@@ -130,7 +133,7 @@ class RideActivity : AppCompatActivity() {
         if (!::reservation.isInitialized || isFinishing) return
         active = reservation.boardingStatus == BoardingStatus.BOARDED
         if (!active) {
-            showPaymentButton()
+            openReservations()
             return
         }
         // 이전에 전송하지 못한 중도 하차 예약은 앱으로 돌아왔을 때 다시 전송한다.
@@ -303,7 +306,7 @@ class RideActivity : AppCompatActivity() {
     // 현재 위치에 맞게 하차 안내와 버튼 상태를 갱신한다.
     private fun updateAlighting() {
         if (reservation.boardingStatus != BoardingStatus.BOARDED) {
-            showPaymentButton()
+            openReservations()
             return
         }
         val reserved = reservation.rideAlightingStopId.isNotBlank()
@@ -371,14 +374,14 @@ class RideActivity : AppCompatActivity() {
                 }
                 check(ReservationStore.reserveAlighting(this, reservation.id, reservation.rideVehicleId, stop, restorePlanned) { error ->
                     runOnUiThread {
-                        if (!isFinishing && !isDestroyed) showMessage(
+                        if (!isScreenClosed) showMessage(
                             if (error == null) R.string.ride_alighting_synced else R.string.ride_alighting_sync_pending)
                     }
                 })
                 ReservationStore.getAll(this).first { it.id == reservation.id }
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 changingStop = false
                 plannedButton.isEnabled = true
                 result.fold({ updated ->
@@ -401,39 +404,22 @@ class RideActivity : AppCompatActivity() {
             check(ReservationStore.alightVehicle(this, reservation.id, reservation.rideVehicleId, totalLegs, early))
             AlightingService.dismissQuestion(this)
             stopService(Intent(this, AlightingService::class.java))
-            reservation = ReservationStore.getAll(this).first { it.id == reservation.id }
             active = false
             generation++
             handler.removeCallbacks(refresh)
             showMessage(R.string.local_reservation_alighting_confirmed)
-            showPaymentButton()
+            openReservations()
         } catch (_: Exception) {
             showMessage(R.string.local_reservation_state_failed)
             updateAlighting()
         }
     }
 
-    // 하차 기록 후에는 위치 감지 대신 결제 또는 다음 구간 버튼을 표시한다.
-    private fun showPaymentButton() {
-        findViewById<View>(R.id.rideProgress).visibility = View.GONE
-        findViewById<View>(R.id.rideAutoStatus).visibility = View.GONE
-        alightButton.visibility = View.GONE
-        nextText.setText(R.string.local_reservation_alighting_done)
-        status.setText(if (reservation.pendingPaymentLeg > 0) R.string.payment_after_alighting else R.string.payment_complete)
-        plannedButton.isEnabled = true
-        plannedButton.setText(when {
-            reservation.pendingPaymentLeg > 0 -> R.string.payment_open
-            reservation.boardingStatus == BoardingStatus.RESERVED -> R.string.payment_next_bus
-            else -> R.string.payment_finish
-        })
-        plannedButton.setOnClickListener {
-            if (reservation.pendingPaymentLeg > 0) PaymentActivity.open(this, reservation, plannedButton)
-            else {
-                if (reservation.boardingStatus == BoardingStatus.RESERVED)
-                    startActivity(BusRouteActivity.createBoardingIntent(this, reservation.id))
-                finish()
-            }
-        }
+    // 하차 후 결제는 예약 탭에서 진행한다.
+    private fun openReservations() {
+        if (isFinishing) return
+        ReservationActivity.open(this)
+        finish()
     }
 
     // 화면이 사용자에게 보일 때 위치 서비스를 시작한다.
@@ -445,7 +431,7 @@ class RideActivity : AppCompatActivity() {
             return
         }
         if (reservation.boardingStatus != BoardingStatus.BOARDED) {
-            showPaymentButton()
+            openReservations()
             return
         }
         startAlightingService()

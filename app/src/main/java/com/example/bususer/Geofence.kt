@@ -46,8 +46,7 @@ class Geofence(private val activity: Activity) {
             onResult(true)
             return
         }
-        if (latitude == null || longitude == null || !latitude.isFinite() || !longitude.isFinite() ||
-            latitude !in -90.0..90.0 || longitude !in -180.0..180.0
+        if (latitude == null || longitude == null || !isValidCoordinate(latitude, longitude)
         ) {
             message(R.string.boarding_geofence_stop_missing)
             onResult(false)
@@ -110,13 +109,11 @@ class Geofence(private val activity: Activity) {
                     // 오래되거나 부정확한 위치로 100m 이내라고 판단하지 않는다.
                     if (ageMs !in 0..MAX_AGE_MS || !location.hasAccuracy() ||
                         !location.accuracy.isFinite() || location.accuracy !in 0f..MAX_ACCURACY_METERS ||
-                        !location.latitude.isFinite() || !location.longitude.isFinite() ||
-                        location.latitude !in -90.0..90.0 || location.longitude !in -180.0..180.0
+                        !isValidCoordinate(location.latitude, location.longitude)
                     ) return
-                    val distance = FloatArray(1)
-                    Location.distanceBetween(location.latitude, location.longitude,
-                        targetLatitude, targetLongitude, distance)
-                    val allowed = isWithinArea(distance[0])
+                    val distance = BusAPI.distanceMeters(location.latitude, location.longitude,
+                        targetLatitude, targetLongitude)
+                    val allowed = isWithinArea(distance)
                     finish(allowed, if (allowed) null else R.string.boarding_geofence_outside)
                 }
             }

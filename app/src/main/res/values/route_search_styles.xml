@@ -17,7 +17,7 @@
     </style>
     <style name="RouteSearchPrimaryButton" parent="RouteSearchButton">
         <item name="android:background">@drawable/bg_route_primary_button</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">@android:color/white</item>
     </style>
     <style name="RouteSearchInput" parent="android:style/Widget.Material.EditText">
         <item name="android:background">@drawable/bg_route_input</item>

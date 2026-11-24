@@ -2,8 +2,6 @@ package com.example.bususer
 
 import android.content.Intent
 import android.app.Activity
-import android.app.AlertDialog
-import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -14,7 +12,6 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import androidx.core.graphics.toColorInt
 import android.widget.TextView
-import androidx.core.content.edit
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
 import com.example.bususer.RouteAPI.Place
@@ -23,7 +20,6 @@ import java.util.concurrent.Executors
 class RouteSearchActivity : Activity() {
     private var checkingLogin = false
     private val executor = Executors.newFixedThreadPool(2)
-    private val preferences by lazy { getSharedPreferences("destination_route", MODE_PRIVATE) }
     private lateinit var startInput: EditText
     private lateinit var endInput: EditText
     private lateinit var status: TextView
@@ -42,17 +38,15 @@ class RouteSearchActivity : Activity() {
         startInput = findViewById(R.id.destinationStartInput)
         endInput = findViewById(R.id.destinationEndInput)
         status = findViewById(R.id.destinationStatus)
-        findViewById<View>(R.id.developerSettings).isVisible = BuildConfig.DEBUG
 
         findViewById<Button>(R.id.destinationBack).setOnClickListener { finish() }
-        findViewById<Button>(R.id.destinationServerSettings).setOnClickListener { showServerSettings() }
         findViewById<Button>(R.id.destinationSearch).setOnClickListener { openRecommendedRoutes() }
         findViewById<Button>(R.id.destinationUseHome).apply {
             isEnabled = hasHomePosition()
             setOnClickListener {
                 val lat = intent.getDoubleExtra(SearchActivity.EXTRA_CURRENT_LATITUDE, Double.NaN)
                 val lng = intent.getDoubleExtra(SearchActivity.EXTRA_CURRENT_LONGITUDE, Double.NaN)
-                if (validPoint(lat, lng)) selectPlace(true, Place(getString(R.string.destination_home_position), lat, lng))
+                if (isValidCoordinate(lat, lng)) selectPlace(true, Place(getString(R.string.destination_home_position), lat, lng))
             }
         }
         // 입력 내용을 바꾸면 기존 좌표를 무효화해 엉뚱한 위치로 검색하지 않도록 한다.
@@ -109,35 +103,6 @@ class RouteSearchActivity : Activity() {
         findViewById<View>(R.id.destinationProgress).isVisible = searching.any { it }
     }
 
-    // 경로 서버 주소 설정 창을 연다.
-    private fun showServerSettings() {
-        if (!BuildConfig.DEBUG) return
-        val input = EditText(this).apply {
-            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
-            hint = getString(R.string.destination_server_hint)
-            setText(preferences.getString("server", RouteAPI.DEFAULT_SERVER))
-            setSingleLine()
-        }
-        val dialog = AlertDialog.Builder(this).setTitle(R.string.destination_server)
-            .setView(input).setPositiveButton(android.R.string.ok, null)
-            .setNegativeButton(android.R.string.cancel, null).create()
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                try {
-                    val server = RouteAPI.serverAddress(input.text.toString())
-                    val isDebug = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-                    require(isDebug || server.startsWith("https://")) { "배포 앱에서는 HTTPS 서버 주소를 입력해 주세요." }
-                    preferences.edit { putString("server", server) }
-                    resetStatus()
-                    dialog.dismiss()
-                } catch (e: IllegalArgumentException) {
-                    input.error = e.message
-                }
-            }
-        }
-        dialog.show()
-    }
-
     // 입력한 검색어로 장소 후보를 조회한다.
     private fun choosePlace(isStart: Boolean) {
         cancelSearch(isStart)
@@ -158,7 +123,7 @@ class RouteSearchActivity : Activity() {
             val result = runCatching { findPlaces(query) }
             runOnUiThread {
                 // 이전 요청이 늦게 끝나도 새 입력이나 선택한 위치를 덮어쓰지 않는다.
-                if (isFinishing || isDestroyed || version != searchVersions[index]) return@runOnUiThread
+                if (isScreenClosed || version != searchVersions[index]) return@runOnUiThread
                 searching[index] = false
                 findViewById<View>(R.id.destinationProgress).isVisible = searching.any { it }
                 result.fold({ places ->
@@ -226,16 +191,12 @@ class RouteSearchActivity : Activity() {
             val lat = values[0].trim().toDoubleOrNull()
             val lng = values[1].trim().toDoubleOrNull()
             if (lat != null && lng != null) {
-                require(validPoint(lat, lng)) { getString(R.string.destination_coordinate_error) }
+                require(isValidCoordinate(lat, lng)) { getString(R.string.destination_coordinate_error) }
                 return listOf(KakaoAPI.SearchResult(Place(query, lat, lng), ""))
             }
         }
         return KakaoAPI.search(query)
     }
-
-    // 위도와 경도가 유효한 범위인지 확인한다.
-    private fun validPoint(lat: Double, lng: Double) =
-        lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0
 
     // 홈 화면에서 현재 좌표가 전달되었는지 확인한다.
     private fun hasHomePosition() = intent.hasExtra(SearchActivity.EXTRA_CURRENT_LATITUDE) &&
@@ -291,7 +252,7 @@ class RouteSearchActivity : Activity() {
             }
             return
         }
-        val server = preferences.getString("server", RouteAPI.DEFAULT_SERVER) ?: RouteAPI.DEFAULT_SERVER
+        val server = RouteAPI.serverAddress(this)
         // 검색 조건만 전달하고, 결과 조회는 추천 경로 화면에서 진행한다.
         startActivity(RecommendedRouteActivity.createIntent(this, origin, destination, server))
     }

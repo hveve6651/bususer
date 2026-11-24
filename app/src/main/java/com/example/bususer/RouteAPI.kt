@@ -4,12 +4,14 @@ import android.content.Context
 import androidx.core.net.toUri
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
 // 로그인 세션으로 서버가 추천 순서로 정렬한 경로를 받아 온다.
 object RouteAPI {
-    const val DEFAULT_SERVER = "http://10.0.2.2:3000"
+    const val DEFAULT_SERVER = "https://busgil.xyz"
+    private const val OLD_DEFAULT_SERVER = "http://10.0.2.2:3000"
 
     data class Place(val name: String, val latitude: Double, val longitude: Double)
     data class Point(val latitude: Double, val longitude: Double)
@@ -28,7 +30,15 @@ object RouteAPI {
     // 저장된 서버 주소를 읽고, 설정이 없으면 기본 주소를 사용한다.
     fun serverAddress(context: Context): String {
         val settings = context.getSharedPreferences("destination_route", Context.MODE_PRIVATE)
-        return serverAddress(settings.getString("server", DEFAULT_SERVER) ?: DEFAULT_SERVER)
+        val saved = settings.getString("server", null)
+        if (!settings.getBoolean("server_default_migrated", false)) {
+            val edit = settings.edit().putBoolean("server_default_migrated", true)
+            val useNewDefault = saved?.trim()?.trimEnd('/') == OLD_DEFAULT_SERVER
+            if (useNewDefault) edit.remove("server")
+            edit.apply()
+            if (useNewDefault) return DEFAULT_SERVER
+        }
+        return serverAddress(saved ?: DEFAULT_SERVER)
     }
 
     // 서버 주소 형식을 검사하고 끝의 슬래시를 정리한다.
@@ -38,7 +48,7 @@ object RouteAPI {
         require(uri.scheme in listOf("http", "https") && !uri.host.isNullOrBlank() &&
                 uri.userInfo == null && uri.path.orEmpty().isEmpty() &&
                 uri.query == null && uri.fragment == null) {
-            "서버 주소를 확인해 주세요. 예: http://10.0.2.2:3000"
+            "서버 주소를 확인해 주세요. 예: https://busgil.xyz"
         }
         return address
     }
@@ -67,7 +77,7 @@ object RouteAPI {
             val status = connection.responseCode
             if (status == 401) throw AuthAPI.LoginRequiredException()
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val text = stream.readResponseText()
             val json = try { JSONObject(text) } catch (_: Exception) {
                 throw Exception("서버 응답을 읽을 수 없습니다. 서버 주소를 확인해 주세요. (HTTP $status)")
             }
@@ -150,7 +160,7 @@ object RouteAPI {
                     val point = points.getJSONObject(i)
                     val lat = point.optDouble("lat", Double.NaN)
                     val lng = point.optDouble("lng", Double.NaN)
-                    if (lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0)
+                    if (isValidCoordinate(lat, lng))
                         Point(lat, lng) else null
                 }
             },
@@ -165,7 +175,16 @@ object RouteAPI {
     private fun parsePoint(json: JSONObject?): Point? {
         val lat = json?.optDouble("lat", Double.NaN) ?: return null
         val lng = json.optDouble("lng", Double.NaN)
-        return if (lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0)
+        return if (isValidCoordinate(lat, lng))
             Point(lat, lng) else null
     }
+}
+
+// 응답을 UTF-8 문자열로 읽고 스트림을 닫는다.
+internal fun InputStream?.readResponseText(): String =
+    this?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+
+// JSON 요청 본문을 전송하고 스트림을 닫는다.
+internal fun HttpURLConnection.writeJsonBody(body: JSONObject) {
+    outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
 }

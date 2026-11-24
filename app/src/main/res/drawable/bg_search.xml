@@ -3,7 +3,7 @@
     android:shape="rectangle">
 
     <!-- 검색창 내부 배경색 -->
-    <solid android:color="#FFFFFF" />
+    <solid android:color="@android:color/white" />
 
     <!-- 검색창의 둥근 모서리 -->
     <corners android:radius="12dp" />

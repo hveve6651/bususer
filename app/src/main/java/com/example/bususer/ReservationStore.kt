@@ -324,7 +324,7 @@ object ReservationStore {
             val place = json.getJSONObject(key)
             val lat = place.getDouble("lat")
             val lng = place.getDouble("lng")
-            require(lat.isFinite() && lng.isFinite() && lat in -90.0..90.0 && lng in -180.0..180.0)
+            require(isValidCoordinate(lat, lng))
             return RouteAPI.Place(place.getString("name"), lat, lng)
         }
         return SavedRoute(readPlace("start"), readPlace("end"), RouteAPI.parseRoute(json.getJSONObject("route")))
@@ -439,14 +439,14 @@ object ReservationSync {
                 if (body != null) {
                     connection.doOutput = true
                     connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                    connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                    connection.writeJsonBody(body)
                 }
                 val status = connection.responseCode
                 check(status in 200..299) {
                     if (status == 401) "로그인이 만료되었습니다. 내 정보에서 다시 로그인해 주세요."
                     else "예약 동기화 실패 (HTTP $status). 다음에 다시 시도합니다."
                 }
-                return JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+                return JSONObject(connection.inputStream.readResponseText())
             } finally { connection.disconnect() }
         }
         val changes = synchronized(ReservationStore) {

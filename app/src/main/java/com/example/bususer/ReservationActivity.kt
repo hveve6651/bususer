@@ -16,15 +16,20 @@ import java.util.Locale
 
 class ReservationActivity : Activity() {
     companion object {
+        // 기존 예약 탭이 열려 있으면 다시 사용한다.
+        fun open(activity: Activity) {
+            activity.startActivity(Intent(activity, ReservationActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            })
+        }
+
         // 두 경로 화면에서 예약 저장 결과 안내와 목록 이동을 동일하게 처리한다.
         fun saveAndOpen(activity: Activity, reservation: ReservationStore.Reservation) {
             try {
                 val added = ReservationStore.add(activity, reservation)
                 activity.showMessage(if (added) R.string.local_reservation_added
                     else R.string.local_reservation_duplicate)
-                activity.startActivity(Intent(activity, ReservationActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                })
+                open(activity)
             } catch (_: Exception) {
                 activity.showMessage(R.string.local_reservation_save_failed)
             }
@@ -58,7 +63,7 @@ class ReservationActivity : Activity() {
         val owner = runCatching { AuthAPI.reservationOwner(this) }.getOrNull()
         ReservationSync.sync(this) { error ->
             runOnUiThread {
-                if (isFinishing || isDestroyed || runCatching { AuthAPI.reservationOwner(this) }.getOrNull() != owner)
+                if (isScreenClosed || runCatching { AuthAPI.reservationOwner(this) }.getOrNull() != owner)
                     return@runOnUiThread
                 showReservations()
                 findViewById<TextView>(R.id.reservationSyncStatus).text = error ?: "서버 예약과 동기화했습니다."

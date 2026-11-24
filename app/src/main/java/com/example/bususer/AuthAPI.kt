@@ -59,7 +59,7 @@ object AuthAPI {
             if (action != "me") {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.outputStream.use { it.write((body ?: JSONObject()).toString().toByteArray(Charsets.UTF_8)) }
+                connection.writeJsonBody(body ?: JSONObject())
             }
             val status = connection.responseCode
             if (action == "me" && status == 401) {
@@ -68,7 +68,7 @@ object AuthAPI {
             }
             if (status >= 500) throw java.io.IOException("인증 서비스 응답 오류: $status")
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            val text = stream.readResponseText()
             val result = try {
                 JSONObject(text)
             } catch (error: org.json.JSONException) {

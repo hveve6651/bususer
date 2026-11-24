@@ -9,8 +9,6 @@
   <string name="destination_local_permission_denied">서버 연결에 필요한 권한이 거부되었습니다. 앱 설정 → 권한 → 근처 기기에서 허용한 뒤 다시 검색해 주세요.</string>
   <string name="destination_route_title">도착지로 경로 찾기</string>
   <string name="destination_back">뒤로</string>
-  <string name="destination_server">서버 주소 설정</string>
-  <string name="destination_server_hint">예: http://10.0.2.2:3000</string>
   <string name="destination_start">출발지 주소 또는 장소명</string>
   <string name="destination_end">도착지 주소 또는 장소명</string>
   <string name="destination_place_help">주소나 장소명을 입력하면 아래에 검색 결과가 표시됩니다. 정확한 위치를 선택하세요. 위도,경도 입력도 가능합니다.</string>

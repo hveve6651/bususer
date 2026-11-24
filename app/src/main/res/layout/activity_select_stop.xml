@@ -10,8 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:gravity="center_vertical"
-        android:paddingHorizontal="16dp"
-        android:orientation="horizontal">
+        android:paddingHorizontal="16dp">
 
         <TextView
             android:layout_width="0dp"
@@ -90,7 +89,6 @@
                     android:layout_marginTop="16dp"
                     android:gravity="center_vertical"
                     android:padding="14dp"
-                    android:orientation="horizontal"
                     android:background="#EAF1FF">
 
                     <TextView

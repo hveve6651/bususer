@@ -136,7 +136,7 @@ class BusRouteActivity : Activity() {
                 Triple(reservation, leg, routes)
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 result.fold({ (reservation, leg, routes) ->
                     boardingLegIndex = reservation.completedRideLegs
                     tvRouteNumber.text = getString(R.string.bus_number_format, leg.routeNumber)
@@ -205,7 +205,7 @@ class BusRouteActivity : Activity() {
                 val stops = BusAPI.getRouteStops(routeId)
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) {
+                    if (isScreenClosed) {
                         return@runOnUiThread
                     }
 
@@ -237,7 +237,7 @@ class BusRouteActivity : Activity() {
                 Log.e("BUS_ROUTE", "전체 노선 조회 실패", e)
 
                 runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isScreenClosed) {
                         tvRouteStatus.text = getString(
                             R.string.route_load_failed_format,
                             e.message.orEmpty()
@@ -263,7 +263,7 @@ class BusRouteActivity : Activity() {
                 runOnUiThread {
                     isLoadingLocations = false
 
-                    if (isFinishing || isDestroyed) {
+                    if (isScreenClosed) {
                         return@runOnUiThread
                     }
 
@@ -284,7 +284,7 @@ class BusRouteActivity : Activity() {
                 runOnUiThread {
                     isLoadingLocations = false
 
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isScreenClosed) {
                         tvRouteStatus.visibility = View.VISIBLE
                         tvRouteStatus.text = getString(
                             R.string.bus_location_failed_format,

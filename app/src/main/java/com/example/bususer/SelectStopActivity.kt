@@ -158,7 +158,7 @@ class SelectStopActivity : Activity() {
                 val stops = allStops.drop(startIndex + 1)
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
                     progressStops.visibility = View.GONE
                     showStops(stops)
                 }
@@ -166,7 +166,7 @@ class SelectStopActivity : Activity() {
             } catch (e: Exception) {
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
                     progressStops.visibility = View.GONE
                     txtLoadStatus.text = getString(
                         R.string.stop_load_failed_format,

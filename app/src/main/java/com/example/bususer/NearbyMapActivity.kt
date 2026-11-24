@@ -152,31 +152,20 @@ class NearbyMapActivity : Activity() {
             try {
                 val stops = BusAPI.getNearbyStops(lat, lon)
 
-                // API 결과의 각 정류장까지 실제 직선거리를 계산해 가까운 순서로 정렬한다.
-                val sortedStops = stops.sortedBy { stop ->
-
-                    BusAPI.distanceMeters(
-                        lat,
-                        lon,
-                        stop.latitude,
-                        stop.longitude
-                    )
-                }
-
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) {
+                    if (isScreenClosed) {
                         return@runOnUiThread
                     }
 
-                    showBusStopMarkers(sortedStops)
+                    showBusStopMarkers(stops)
 
-                    if (sortedStops.isEmpty()) {
+                    if (stops.isEmpty()) {
                         showMessage(R.string.no_nearby_stops)
                     } else {
                         showMessage(
                             getString(
                                 R.string.nearby_stops_found_format,
-                                sortedStops.size
+                                stops.size
                             )
                         )
                     }
@@ -184,7 +173,7 @@ class NearbyMapActivity : Activity() {
 
             } catch (e: Exception) {
                 runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isScreenClosed) {
                         showMessage(
                             getString(
                                 R.string.stop_query_failed_format,

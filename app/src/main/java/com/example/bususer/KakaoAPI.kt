@@ -42,7 +42,7 @@ object KakaoAPI {
                     else -> "카카오 검색 오류가 발생했습니다. (HTTP $status)"
                 }
             }
-            return JSONObject(connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+            return JSONObject(connection.inputStream.readResponseText())
         } finally {
             connection.disconnect()
         }
@@ -57,8 +57,7 @@ object KakaoAPI {
             val item = documents.getJSONObject(index)
             val lat = item.optString("y").toDoubleOrNull()
             val lng = item.optString("x").toDoubleOrNull()
-            if (lat == null || lng == null || !lat.isFinite() || !lng.isFinite() ||
-                lat !in -90.0..90.0 || lng !in -180.0..180.0
+            if (lat == null || lng == null || !isValidCoordinate(lat, lng)
             ) continue
             val name = item.optString(if (keyword) "place_name" else "address_name")
             if (name.isBlank()) continue

@@ -6,7 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.RectF
 import android.os.Bundle
 import android.widget.Button
 import android.widget.FrameLayout
@@ -293,7 +292,7 @@ class RouteActivity : Activity() {
                 val stops = BusAPI.getRouteStops(resolvedRouteId)
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
 
                     routeId = resolvedRouteId
                     busStops = stops
@@ -320,7 +319,7 @@ class RouteActivity : Activity() {
             } catch (e: Exception) {
 
                 runOnUiThread {
-                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    if (isScreenClosed) return@runOnUiThread
                     txtRouteMapStatus.text = getString(R.string.stop_query_failed_format, e.message.orEmpty())
                     showLongMessage(
                         getString(
@@ -334,19 +333,10 @@ class RouteActivity : Activity() {
     }
 
     // 정류장에 사용할 수 있는 좌표가 있는지 확인한다.
-    private fun hasValidCoordinates(
-        stop: RouteStop
-    ): Boolean {
-
-        val lat = stop.latitude
-        val lon = stop.longitude
-
-        return lat != null &&
-                lon != null &&
-                lat.isFinite() &&
-                lon.isFinite() &&
-                lat in -90.0..90.0 &&
-                lon in -180.0..180.0
+    private fun hasValidCoordinates(stop: RouteStop): Boolean {
+        val latitude = stop.latitude ?: return false
+        val longitude = stop.longitude ?: return false
+        return isValidCoordinate(latitude, longitude)
     }
 
     // 노선 목록에서 승차 정류장의 위치를 찾는다.
@@ -475,7 +465,7 @@ class RouteActivity : Activity() {
                 paths.toList()
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed || version != roadRequestVersion) return@runOnUiThread
+                if (isScreenClosed || version != roadRequestVersion) return@runOnUiThread
                 result.fold({ paths ->
                     roadPathCache[cacheKey] = paths
                     drawRoadPath(paths, stops.size - 1)
@@ -508,10 +498,9 @@ class RouteActivity : Activity() {
     ) {
 
         stops.forEachIndexed { index, stop ->
-            if (!hasValidCoordinates(stop)) return@forEachIndexed
-
             val latitude = stop.latitude ?: return@forEachIndexed
             val longitude = stop.longitude ?: return@forEachIndexed
+            if (!isValidCoordinate(latitude, longitude)) return@forEachIndexed
 
             val marker = TMapMarkerItem().apply {
 
@@ -563,22 +552,11 @@ class RouteActivity : Activity() {
         }
 
         // 승하차 지점은 추천 지도와 같은 글자 마커로 강조한다.
-        val bitmap = createBitmap((48 * density).toInt(), (30 * density).toInt())
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (type == StopMarkerType.BOARDING) Color.rgb(33, 99, 197)
-                else Color.rgb(220, 128, 54)
-        }
-        canvas.drawRoundRect(RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()),
-            8 * density, 8 * density, paint)
-        paint.color = Color.WHITE
-        paint.textSize = 12 * density
-        paint.textAlign = Paint.Align.CENTER
-        val label = getString(if (type == StopMarkerType.BOARDING)
-            R.string.route_map_boarding_marker else R.string.route_map_alighting_marker)
-        val baseline = bitmap.height / 2f - (paint.ascent() + paint.descent()) / 2f
-        canvas.drawText(label, bitmap.width / 2f, baseline, paint)
-        return bitmap
+        val isBoarding = type == StopMarkerType.BOARDING
+        val label = getString(if (isBoarding) R.string.route_map_boarding_marker
+            else R.string.route_map_alighting_marker)
+        val color = if (isBoarding) Color.rgb(33, 99, 197) else Color.rgb(220, 128, 54)
+        return createMapMarkerIcon(label, color)
     }
 
     // 모든 정류장 좌표의 범위를 계산해 선택 구간이 한 화면에 들어오게 한다.

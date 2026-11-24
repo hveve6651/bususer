@@ -41,7 +41,7 @@ class PaymentActivity : AppCompatActivity() {
                             .put("leg", ride.pendingPaymentLeg))
                     }
                     activity.runOnUiThread {
-                        if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
+                        if (activity.isScreenClosed) return@runOnUiThread
                         button.isEnabled = true
                         result.fold({ order ->
                             if (AuthAPI.reservationOwner(activity) != owner) return@fold
@@ -66,10 +66,10 @@ class PaymentActivity : AppCompatActivity() {
                 connection.doOutput = true
                 connection.setRequestProperty("Cookie", AuthAPI.sessionCookie(context, server))
                 connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-                connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+                connection.writeJsonBody(body)
                 val code = connection.responseCode
                 val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                val response = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                val response = stream.readResponseText()
                 val json = runCatching { JSONObject(response) }.getOrDefault(JSONObject())
                 check(code in 200..299) {
                     json.optJSONObject("error")?.optString("message")?.takeIf { it.isNotBlank() }
@@ -113,9 +113,12 @@ class PaymentActivity : AppCompatActivity() {
             }
             widget = PaymentWidget(this, order.getString("clientKey"), customer)
             payButton.setOnClickListener {
-                if (confirmed) finish()
-                else if (pendingResult() != null) confirmPayment(pendingResult()!!)
-                else requestPayment()
+                if (confirmed) {
+                    finish()
+                } else {
+                    val result = pendingResult()
+                    if (result != null) confirmPayment(result) else requestPayment()
+                }
             }
             val savedRide = ReservationStore.getAll(this).firstOrNull { it.id == reservationId }
             if (order.optBoolean("paid") ||
@@ -139,14 +142,14 @@ class PaymentActivity : AppCompatActivity() {
     private fun readinessListener(method: Boolean) = object : PaymentWidgetStatusListener {
         override fun onLoad() {
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 if (method) methodReady = true else agreementReady = true
                 updateButton()
             }
         }
         override fun onFail(fail: TossPaymentResult.Fail) {
             runOnUiThread {
-                if (!isFinishing && !isDestroyed) status.text = fail.errorMessage
+                if (!isScreenClosed) status.text = fail.errorMessage
             }
         }
     }
@@ -161,7 +164,7 @@ class PaymentActivity : AppCompatActivity() {
                 object : PaymentCallback {
                     override fun onPaymentSuccess(success: TossPaymentResult.Success) {
                         runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            if (isScreenClosed) return@runOnUiThread
                             if (AuthAPI.reservationOwner(this@PaymentActivity) != owner ||
                                 success.orderId != order.getString("orderId") ||
                                 success.amount.toDouble() != order.getInt("amount").toDouble()) {
@@ -180,7 +183,7 @@ class PaymentActivity : AppCompatActivity() {
                     }
                     override fun onPaymentFailed(fail: TossPaymentResult.Fail) {
                         runOnUiThread {
-                            if (isFinishing || isDestroyed) return@runOnUiThread
+                            if (isScreenClosed) return@runOnUiThread
                             busy = false
                             status.text = getString(R.string.payment_not_completed, fail.errorMessage)
                             updateButton()
@@ -205,7 +208,7 @@ class PaymentActivity : AppCompatActivity() {
                 check(request(this, "confirm", result).optBoolean("paid")) { getString(R.string.payment_failed) }
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 busy = false
                 response.fold({ paymentComplete() }, {
                     status.text = it.message ?: getString(R.string.connection_failed)

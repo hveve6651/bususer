@@ -209,32 +209,6 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="13sp" />
 
-            <!-- 개발 빌드에서만 표시하는 서버 설정 영역 -->
-            <LinearLayout
-                android:id="@+id/developerSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/developer_settings"
-                    android:textStyle="bold"
-                    android:textColor="@color/text_hint" />
-            <Button
-                android:id="@+id/destinationServerSettings"
-                style="@style/RouteSearchButton"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:layout_gravity="center"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:text="@string/destination_server"
-                android:textColor="@color/text_hint"
-                android:textSize="12sp" />
-            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

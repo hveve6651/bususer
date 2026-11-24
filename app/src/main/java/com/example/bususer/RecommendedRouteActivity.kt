@@ -111,7 +111,7 @@ class RecommendedRouteActivity : Activity() {
         val name = intent.getStringExtra("${key}_name")?.takeIf { it.isNotBlank() } ?: return null
         val lat = intent.getDoubleExtra("${key}_lat", Double.NaN)
         val lng = intent.getDoubleExtra("${key}_lng", Double.NaN)
-        if (!lat.isFinite() || !lng.isFinite() || lat !in -90.0..90.0 || lng !in -180.0..180.0) return null
+        if (!isValidCoordinate(lat, lng)) return null
         return Place(name, lat, lng)
     }
 
@@ -142,7 +142,7 @@ class RecommendedRouteActivity : Activity() {
         executor.execute {
             val result = runCatching { RouteAPI.search(this, server, origin, destination) }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 busy = false
                 findViewById<View>(R.id.recommendedProgress).isVisible = false
                 retry.isVisible = true
@@ -195,7 +195,7 @@ class RecommendedRouteActivity : Activity() {
                 }
             }
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 busy = false
                 findViewById<View>(R.id.recommendedProgress).isVisible = false
                 result.fold({ saved ->
@@ -231,8 +231,7 @@ class RecommendedRouteActivity : Activity() {
             ?.takeIf { it.isNotBlank() } ?: reservation.alightingStopName
         val origin = Place(startName, key.getDouble(0), key.getDouble(1))
         val destination = Place(endName, key.getDouble(2), key.getDouble(3))
-        val address = getSharedPreferences("destination_route", MODE_PRIVATE)
-            .getString("server", RouteAPI.DEFAULT_SERVER) ?: RouteAPI.DEFAULT_SERVER
+        val address = RouteAPI.serverAddress(this)
         val route = RouteAPI.search(this, address, origin, destination).firstOrNull {
             ReservationStore.routeKey(origin, destination, it) == reservation.routeKey
         } ?: throw Exception(getString(R.string.local_reservation_detail_not_found))
@@ -274,7 +273,7 @@ class RecommendedRouteActivity : Activity() {
             val panel = findViewById<View>(R.id.destinationDetailPanel)
             // 상세 영역의 높이와 위치가 결정된 뒤 화면을 이동한다.
             panel.doOnLayout {
-                if (!isFinishing && !isDestroyed) {
+                if (!isScreenClosed) {
                     findViewById<ScrollView>(R.id.recommendedScroll)
                         .smoothScrollTo(0, panel.top)
                 }

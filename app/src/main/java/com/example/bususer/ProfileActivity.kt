@@ -35,7 +35,7 @@ class ProfileActivity : Activity() {
             executor.execute {
                 val result = runCatching { AuthAPI.request(activity, "me") != null }
                 activity.runOnUiThread {
-                    if (!activity.isFinishing && !activity.isDestroyed) {
+                    if (!activity.isScreenClosed) {
                         if (result.isFailure) activity.showMessage(R.string.connection_failed)
                         onResult(result.getOrNull())
                     }
@@ -183,7 +183,7 @@ class ProfileActivity : Activity() {
         executor.execute {
             val result = runCatching(work)
             runOnUiThread {
-                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (isScreenClosed) return@runOnUiThread
                 setBusy(false)
                 result.fold({ found ->
                     user = found

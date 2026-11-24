@@ -92,12 +92,12 @@ class BusStopActivity : Activity() {
                 val arrivals = BusAPI.getBusArrivals(stopId)
                 // View 변경은 메인(UI) 스레드에서만 수행한다.
                 runOnUiThread {
-                    if (!isFinishing && !isDestroyed) displayBusArrivals(arrivals)
+                    if (!isScreenClosed) displayBusArrivals(arrivals)
                 }
             } catch (e: Exception) {
                 Log.e("BusStopActivity", "도착정보 조회 실패", e)
                 runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
+                    if (!isScreenClosed) {
                         showStatus(getString(R.string.arrival_lookup_failed))
                     }
                 }
