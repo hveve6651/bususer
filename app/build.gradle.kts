@@ -55,6 +55,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
     implementation(files("libs/com.skt.Tmap_1.77.jar"))
+    implementation("com.github.tosspayments:payment-sdk-android:0.1.15")
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

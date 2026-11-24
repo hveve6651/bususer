@@ -6,10 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -20,15 +17,11 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.isVisible
 import androidx.core.view.doOnLayout
-import androidx.core.graphics.createBitmap
-import com.example.bususer.BottomNavigation.dp
-import com.example.bususer.BottomNavigation.showMessage
-import com.example.bususer.BusRouteAPI.Place
-import com.example.bususer.BusRouteAPI.Point
-import com.example.bususer.BusRouteAPI.Route
+import com.example.bususer.RouteAPI.Place
+import com.example.bususer.RouteAPI.Point
+import com.example.bususer.RouteAPI.Route
 import com.skt.Tmap.TMapMarkerItem
 import com.skt.Tmap.TMapPoint
-import com.skt.Tmap.TMapPolyLine
 import com.skt.Tmap.TMapView
 import org.json.JSONArray
 import java.util.concurrent.Executors
@@ -57,6 +50,8 @@ class RecommendedRouteActivity : Activity() {
             }
     }
 
+    private var checkingLogin = false
+    private var loginPending = false
     private val executor = Executors.newSingleThreadExecutor()
     private lateinit var status: TextView
     private lateinit var results: LinearLayout
@@ -64,7 +59,7 @@ class RecommendedRouteActivity : Activity() {
     private lateinit var reserveButton: Button
     private var start: Place? = null
     private var end: Place? = null
-    private var server = BusRouteAPI.DEFAULT_SERVER
+    private var server = RouteAPI.DEFAULT_SERVER
     private var routes: List<Route> = emptyList()
     private var selectedIndex = 0
     private var reservationId: String? = null
@@ -72,6 +67,7 @@ class RecommendedRouteActivity : Activity() {
     private var map: TMapView? = null
     private val markerIcons = mutableMapOf<String, Bitmap>()
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_recommended_route)
@@ -83,6 +79,7 @@ class RecommendedRouteActivity : Activity() {
         findViewById<Button>(R.id.recommendedBack).setOnClickListener { finish() }
         retry.setOnClickListener { loadRoutes() }
         selectedIndex = savedInstanceState?.getInt("selected_index") ?: 0
+        loginPending = savedInstanceState?.getBoolean("login_pending") ?: false
         reservationId = intent.getStringExtra(EXTRA_RESERVATION_ID)
         if (reservationId != null) {
             findViewById<TextView>(R.id.recommendedScreenTitle).setText(R.string.local_reservation_detail_title)
@@ -96,7 +93,7 @@ class RecommendedRouteActivity : Activity() {
         }
         start = readPlace("start")
         end = readPlace("end")
-        server = intent.getStringExtra(EXTRA_SERVER) ?: BusRouteAPI.DEFAULT_SERVER
+        server = intent.getStringExtra(EXTRA_SERVER) ?: RouteAPI.DEFAULT_SERVER
         val origin = start
         val destination = end
         if (origin == null || destination == null) {
@@ -106,9 +103,10 @@ class RecommendedRouteActivity : Activity() {
         }
         findViewById<TextView>(R.id.recommendedStart).text = origin.name
         findViewById<TextView>(R.id.recommendedEnd).text = destination.name
-        loadRoutes()
+        if (!loginPending) loadRoutes()
     }
 
+    // 저장되거나 전달된 데이터에서 장소 정보를 읽는다.
     private fun readPlace(key: String): Place? {
         val name = intent.getStringExtra("${key}_name")?.takeIf { it.isNotBlank() } ?: return null
         val lat = intent.getDoubleExtra("${key}_lat", Double.NaN)
@@ -117,6 +115,7 @@ class RecommendedRouteActivity : Activity() {
         return Place(name, lat, lng)
     }
 
+    // 추천 경로를 서버에서 조회한다.
     private fun loadRoutes() {
         if (busy) return
         if (reservationId != null) {
@@ -141,7 +140,7 @@ class RecommendedRouteActivity : Activity() {
         findViewById<View>(R.id.recommendedProgress).isVisible = true
         status.setText(R.string.destination_loading)
         executor.execute {
-            val result = runCatching { BusRouteAPI.search(this, server, origin, destination) }
+            val result = runCatching { RouteAPI.search(this, server, origin, destination) }
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 busy = false
@@ -151,17 +150,21 @@ class RecommendedRouteActivity : Activity() {
                     routes = found
                     renderRoutes()
                 }, { error ->
-                    val message = when (error) {
-                        is java.net.ConnectException, is java.net.UnknownHostException ->
-                            getString(R.string.recommended_connection_error)
-                        else -> error.message.orEmpty()
+                    if (error is AuthAPI.LoginRequiredException) {
+                        status.setText(R.string.auth_search_required)
+                        loginPending = true
+                        ProfileActivity.openForLogin(this, ProfileActivity.REQUEST_SEARCH_LOGIN, R.string.auth_search_required)
+                        return@fold
                     }
-                    status.text = getString(R.string.destination_error, message)
+                    android.util.Log.w("BUSUSER_ROUTES", "경로 조회 실패", error)
+                    status.setText(R.string.connection_failed)
+                    retry.setText(R.string.connection_retry)
                 })
             }
         }
     }
 
+    // 저장된 예약을 읽어 상세 화면에 표시한다.
     private fun loadSavedReservation() {
         val reservation = try {
             ReservationStore.getAll(this).firstOrNull { it.id == reservationId }
@@ -205,13 +208,20 @@ class RecommendedRouteActivity : Activity() {
                     status.setText(R.string.local_reservation_detail_ready)
                     showRoute(saved.route)
                 }, { error ->
-                    status.text = getString(R.string.destination_error, error.message.orEmpty())
+                    if (error is AuthAPI.LoginRequiredException) {
+                        loginPending = true
+                        ProfileActivity.openForLogin(this, ProfileActivity.REQUEST_SEARCH_LOGIN, R.string.auth_search_required)
+                    } else {
+                        status.setText(R.string.connection_failed)
+                    }
+                    retry.setText(R.string.connection_retry)
                     retry.isVisible = true
                 })
             }
         }
     }
 
+    // 이전 형식의 예약에서 표시할 경로 정보를 복원한다.
     private fun restoreLegacyReservation(reservation: ReservationStore.Reservation): ReservationStore.SavedRoute {
         val key = JSONArray(reservation.routeKey)
         val lines = reservation.routeDetails.lines()
@@ -222,8 +232,8 @@ class RecommendedRouteActivity : Activity() {
         val origin = Place(startName, key.getDouble(0), key.getDouble(1))
         val destination = Place(endName, key.getDouble(2), key.getDouble(3))
         val address = getSharedPreferences("destination_route", MODE_PRIVATE)
-            .getString("server", BusRouteAPI.DEFAULT_SERVER) ?: BusRouteAPI.DEFAULT_SERVER
-        val route = BusRouteAPI.search(this, address, origin, destination).firstOrNull {
+            .getString("server", RouteAPI.DEFAULT_SERVER) ?: RouteAPI.DEFAULT_SERVER
+        val route = RouteAPI.search(this, address, origin, destination).firstOrNull {
             ReservationStore.routeKey(origin, destination, it) == reservation.routeKey
         } ?: throw Exception(getString(R.string.local_reservation_detail_not_found))
         val snapshot = ReservationStore.createRouteSnapshot(origin, destination, route)
@@ -231,6 +241,7 @@ class RecommendedRouteActivity : Activity() {
         return ReservationStore.SavedRoute(origin, destination, route)
     }
 
+    // 추천 경로 목록을 카드로 표시한다.
     private fun renderRoutes() {
         status.text = if (routes.isEmpty()) getString(R.string.destination_empty)
             else getString(R.string.destination_result_count, routes.size)
@@ -248,6 +259,7 @@ class RecommendedRouteActivity : Activity() {
         if (routes.isNotEmpty()) selectRoute(selectedIndex.coerceIn(routes.indices), scrollToDetails = false)
     }
 
+    // 선택한 경로를 반영하고 상세 내용을 표시한다.
     private fun selectRoute(index: Int, scrollToDetails: Boolean = true) {
         selectedIndex = index
         for (i in 0 until results.childCount) {
@@ -269,12 +281,15 @@ class RecommendedRouteActivity : Activity() {
             }
         }
     }
+    // 초 단위 시간을 올림하여 분 단위로 바꾼다.
     private fun minutes(seconds: Int) = ceil(seconds / 60.0).toInt()
 
+    // 소요 시간과 환승 등을 경로 요약 문구로 만든다.
     private fun summary(route: Route) = getString(
         R.string.destination_summary, minutes(route.seconds), route.fare, route.transfers, route.walkDistance
     )
 
+    // 선택한 경로의 상세 구간과 지도를 표시한다.
     private fun showRoute(route: Route) {
         reserveButton.isEnabled = route.segments.any { it.type == "BUS" }
         findViewById<View>(R.id.destinationDetailPanel).isVisible = true
@@ -328,7 +343,8 @@ class RecommendedRouteActivity : Activity() {
         drawRoute(route)
     }
 
-    private fun reserveSelectedRoute() {
+    // 선택한 경로 정보로 예약을 만든다.
+    private fun reserveSelectedRoute(loginChecked: Boolean = false) {
         if (busy) return
         val route = routes.getOrNull(selectedIndex)
         val origin = start
@@ -357,6 +373,24 @@ class RecommendedRouteActivity : Activity() {
             })
         }
         // 추천 경로에는 진주시 정류장 ID가 없으므로 해당 ID를 임의로 만들지 않는다.
+        if (!loginChecked) {
+            if (checkingLogin) return
+            checkingLogin = true
+            reserveButton.isEnabled = false
+            ProfileActivity.checkLogin(this, executor) { loggedIn ->
+                checkingLogin = false
+                reserveButton.isEnabled = true
+                when (loggedIn) {
+                    true -> reserveSelectedRoute(true)
+                    false -> {
+                        loginPending = true
+                        ProfileActivity.openForLogin(this, ProfileActivity.REQUEST_RESERVATION_LOGIN, R.string.auth_reservation_required)
+                    }
+                    null -> Unit
+                }
+            }
+            return
+        }
         val reservation = ReservationStore.Reservation(
             routeId = "", routeNumber = buses.joinToString(" → ") { it.busNumber },
             boardingStopId = "", boardingStopName = buses.first().from,
@@ -369,6 +403,7 @@ class RecommendedRouteActivity : Activity() {
         ReservationActivity.saveAndOpen(this, reservation)
     }
 
+    // 경로 상세 영역에 출발지 또는 도착지 안내를 추가한다.
     private fun addEndpoint(container: LinearLayout, label: String) {
         container.addView(TextView(this).apply {
             text = label
@@ -378,6 +413,7 @@ class RecommendedRouteActivity : Activity() {
         })
     }
 
+    // 이동 구간과 출발·도착 마커를 지도에 표시한다.
     private fun drawRoute(route: Route) {
         val mapStatus = findViewById<TextView>(R.id.destinationMapStatus)
         val mapContainer = findViewById<FrameLayout>(R.id.destinationMap)
@@ -403,12 +439,13 @@ class RecommendedRouteActivity : Activity() {
                 }
                 paths.forEachIndexed { pathIndex, path ->
                     points.addAll(path)
-                    val line = TMapPolyLine().apply {
-                        lineColor = if (segment.type == "WALK") Color.GRAY else Color.rgb(33, 99, 197)
-                        lineWidth = if (segment.type == "WALK") 4f else 6f
-                        path.forEach { addLinePoint(TMapPoint(it.latitude, it.longitude)) }
-                    }
-                    mapView.addTMapPolyLine("destination_${segmentIndex}_$pathIndex", line)
+                    val isWalking = segment.type == "WALK"
+                    mapView.addRouteLine(
+                        "destination_${segmentIndex}_$pathIndex",
+                        path,
+                        if (isWalking) Color.GRAY else Color.rgb(33, 99, 197),
+                        if (isWalking) 4f else 6f
+                    )
                     lineCount++
                 }
                 if (segment.type == "BUS") {
@@ -433,12 +470,8 @@ class RecommendedRouteActivity : Activity() {
                 mapStatus.setText(R.string.destination_no_map)
                 return
             }
-            val minLat = points.minOf { it.latitude }
-            val maxLat = points.maxOf { it.latitude }
-            val minLng = points.minOf { it.longitude }
-            val maxLng = points.maxOf { it.longitude }
-            mapView.setCenterPoint((minLng + maxLng) / 2, (minLat + maxLat) / 2)
-            val span = maxOf(maxLat - minLat, maxLng - minLng)
+            val mapPoints = points.map { TMapPoint(it.latitude, it.longitude) }
+            val span = mapView.centerOnPoints(mapPoints) ?: return
             mapView.setZoomLevel(when {
                 span > 5 -> 6
                 span > 2 -> 7
@@ -460,11 +493,12 @@ class RecommendedRouteActivity : Activity() {
         }
     }
 
+    // 지정한 좌표에 안내 문구가 있는 마커를 추가한다.
     private fun addMapMarker(
         mapView: TMapView, id: String, point: Point?, label: String, name: String, color: Int
     ) {
         if (point == null) return
-        val icon = markerIcons.getOrPut(label) { createMarkerIcon(label, color) }
+        val icon = markerIcons.getOrPut(label) { createMapMarkerIcon(label, color) }
         val marker = TMapMarkerItem().apply {
             setTMapPoint(TMapPoint(point.latitude, point.longitude))
             setName(name)
@@ -477,19 +511,7 @@ class RecommendedRouteActivity : Activity() {
         mapView.addMarkerItem(id, marker)
     }
 
-    private fun createMarkerIcon(label: String, color: Int): Bitmap {
-        val bitmap = createBitmap(dp(48), dp(30))
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-        canvas.drawRoundRect(RectF(0f, 0f, bitmap.width.toFloat(), bitmap.height.toFloat()), dp(8).toFloat(), dp(8).toFloat(), paint)
-        paint.color = Color.WHITE
-        paint.textSize = dp(12).toFloat()
-        paint.textAlign = Paint.Align.CENTER
-        val baseline = bitmap.height / 2f - (paint.ascent() + paint.descent()) / 2f
-        canvas.drawText(label, bitmap.width / 2f, baseline, paint)
-        return bitmap
-    }
-
+    // 사용자가 선택한 권한 허용 결과를 처리한다.
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
@@ -504,11 +526,35 @@ class RecommendedRouteActivity : Activity() {
         }
     }
 
+    // 로그인 후 검색 또는 예약 작업을 이어간다.
+    @Deprecated("Deprecated in Android")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        loginPending = false
+        if (requestCode == ProfileActivity.REQUEST_SEARCH_LOGIN) {
+            if (resultCode == RESULT_OK) loadRoutes()
+            else status.setText(R.string.auth_search_cancelled)
+        } else if (requestCode == ProfileActivity.REQUEST_RESERVATION_LOGIN) {
+            if (resultCode != RESULT_OK) {
+                showMessage(R.string.auth_reservation_cancelled)
+            } else if (routes.isNotEmpty()) {
+                reserveSelectedRoute(true)
+            } else {
+                // 화면 재생성으로 목록이 사라졌으면 다시 조회하고 선택을 안내한다.
+                loadRoutes()
+                showMessage(R.string.auth_reservation_retry)
+            }
+        }
+    }
+
+    // 화면을 다시 만들 때 필요한 현재 상태를 저장한다.
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putInt("selected_index", selectedIndex)
+        outState.putBoolean("login_pending", loginPending)
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         executor.shutdownNow()
         super.onDestroy()

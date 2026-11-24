@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="@android:color/white">
 
     <!-- 상단 메뉴 -->
     <LinearLayout
@@ -20,7 +20,7 @@
             android:text="@string/select_stop_title"
             android:textStyle="bold"
             android:textSize="18sp"
-            android:textColor="#202936" />
+            android:textColor="@color/text_primary" />
 
         <TextView
             android:id="@+id/btnHome"
@@ -29,7 +29,7 @@
             android:gravity="center"
             android:text="@string/symbol_home"
             android:textSize="26sp"
-            android:textColor="#2163C5" />
+            android:textColor="@color/route_primary" />
     </LinearLayout>
 
     <!-- 본문 -->
@@ -38,7 +38,7 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:fillViewport="true"
-        android:background="#F4F5F8">
+        android:background="@color/screen_background">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -61,7 +61,7 @@
                     android:padding="8dp"
                     android:background="#EAF1FF"
                     android:text="@string/sample_selected_route"
-                    android:textColor="#2163C5"
+                    android:textColor="@color/route_primary"
                     android:textStyle="bold"
                     android:textSize="12sp" />
 
@@ -72,7 +72,7 @@
                     android:text="@string/where_to_alight"
                     android:textSize="22sp"
                     android:textStyle="bold"
-                    android:textColor="#202936" />
+                    android:textColor="@color/text_primary" />
 
                 <TextView
                     android:id="@+id/txtBoardingDescription"
@@ -98,7 +98,7 @@
                         android:layout_height="wrap_content"
                         android:text="@string/symbol_stop"
                         android:textSize="22sp"
-                        android:textColor="#2163C5" />
+                        android:textColor="@color/route_primary" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -110,7 +110,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/boarding_stop_label"
                             android:textSize="12sp"
-                            android:textColor="#2163C5" />
+                            android:textColor="@color/route_primary" />
 
                         <TextView
                             android:id="@+id/txtBoardingStopName"
@@ -120,7 +120,7 @@
                             android:text="@string/sample_boarding_stop_name"
                             android:textSize="17sp"
                             android:textStyle="bold"
-                            android:textColor="#2163C5" />
+                            android:textColor="@color/route_primary" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -165,8 +165,8 @@
                 android:textSize="14sp"
                 android:textStyle="bold"
                 android:textAllCaps="false"
-                android:textColor="#2163C5"
-                android:backgroundTint="#FFFFFF" />
+                android:textColor="@color/route_primary"
+                android:backgroundTint="@android:color/white" />
 
         </LinearLayout>
     </ScrollView>
@@ -183,57 +183,13 @@
         android:textSize="16sp"
         android:textStyle="bold"
         android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:backgroundTint="#2163C5" />
+        android:textColor="@android:color/white"
+        android:backgroundTint="@color/route_primary" />
 
     <!-- 하단 메뉴 -->
-    <LinearLayout
+    <include
+        layout="@layout/bottom_menu"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:orientation="horizontal"
-        android:background="#FFFFFF">
-
-        <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_home"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navRoute"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_route"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navBooking"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_booking"
-            android:textStyle="bold"
-            android:textSize="15sp"
-            android:textColor="#1565C0" />
-
-        <TextView
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_profile"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-    </LinearLayout>
+        android:layout_height="72dp" />
 
 </LinearLayout>

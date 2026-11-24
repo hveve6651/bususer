@@ -1,7 +1,7 @@
 package com.example.bususer
 
 import androidx.core.net.toUri
-import com.example.bususer.BusRouteAPI.Place
+import com.example.bususer.RouteAPI.Place
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -11,6 +11,7 @@ import java.util.Locale
 object KakaoAPI {
     data class SearchResult(val place: Place, val address: String)
 
+    // 검색 조건에 맞는 결과를 서버에서 가져온다.
     fun search(query: String): List<SearchResult> {
         check(BuildConfig.KAKAO_REST_API_KEY.isNotBlank()) {
             "카카오 REST API 키가 없습니다. local.properties에 KAKAO_REST_API_KEY를 설정한 뒤 다시 빌드해 주세요."
@@ -22,6 +23,7 @@ object KakaoAPI {
         }
     }
 
+    // 서버에 요청을 보내고 응답을 읽는다.
     private fun request(type: String, query: String): JSONObject {
         val address = "https://dapi.kakao.com/v2/local/search/$type.json".toUri().buildUpon()
             .appendQueryParameter("query", query)
@@ -46,17 +48,20 @@ object KakaoAPI {
         }
     }
 
+    // 검색 응답에서 유효한 장소와 주소를 읽는다.
     private fun parseResults(response: JSONObject, keyword: Boolean): List<SearchResult> {
         val documents = response.getJSONArray("documents")
-        return (0 until documents.length()).mapNotNull { index ->
+        val results = mutableListOf<SearchResult>()
+        // 검색 결과를 하나씩 검사하고, 좌표와 이름이 있는 장소만 추가한다.
+        for (index in 0 until documents.length()) {
             val item = documents.getJSONObject(index)
             val lat = item.optString("y").toDoubleOrNull()
             val lng = item.optString("x").toDoubleOrNull()
             if (lat == null || lng == null || !lat.isFinite() || !lng.isFinite() ||
                 lat !in -90.0..90.0 || lng !in -180.0..180.0
-            ) return@mapNotNull null
+            ) continue
             val name = item.optString(if (keyword) "place_name" else "address_name")
-            if (name.isBlank()) return@mapNotNull null
+            if (name.isBlank()) continue
             val address = if (keyword) {
                 item.optString("road_address_name").ifBlank { item.optString("address_name") }
             } else {
@@ -64,7 +69,9 @@ object KakaoAPI {
                     .ifBlank { item.optJSONObject("address")?.optString("address_name").orEmpty() }
                     .ifBlank { name }
             }
-            SearchResult(Place(name, lat, lng), address)
+            val place = Place(name, lat, lng)
+            results.add(SearchResult(place, address))
         }
+        return results
     }
 }

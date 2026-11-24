@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="@android:color/white">
 
     <!-- 현재 위치 표시와 GPS 새로고침 버튼 -->
     <LinearLayout
@@ -33,7 +33,7 @@
             android:text="@string/sample_current_location"
             android:textSize="17sp"
             android:textStyle="bold"
-            android:textColor="#202936" />
+            android:textColor="@color/text_primary" />
     </LinearLayout>
 
     <!-- 검색, 경로 찾기, 주변 정류장 목록을 스크롤하는 본문 -->
@@ -78,8 +78,8 @@
                     android:singleLine="true"
                     android:inputType="text"
                     android:textSize="14sp"
-                    android:textColor="#202936"
-                    android:textColorHint="#667085" />
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
             </LinearLayout>
 
             <!-- 경로 찾기 -->
@@ -123,7 +123,7 @@
                     android:text="@string/nearby_stops_title"
                     android:textSize="17sp"
                     android:textStyle="bold"
-                    android:textColor="#202936" />
+                    android:textColor="@color/text_primary" />
 
             </LinearLayout>
 
@@ -141,7 +141,7 @@
                 android:padding="12dp"
                 android:text="@string/nearby_stops_loading"
                 android:textSize="13sp"
-                android:textColor="#667085" />
+                android:textColor="@color/text_hint" />
 
             <!-- 주변 정류장 지도 -->
             <LinearLayout
@@ -175,53 +175,9 @@
     </ScrollView>
 
     <!-- 홈, 경로, 예약, 내 정보 화면으로 이동하는 하단 메뉴 -->
-    <LinearLayout
+    <include
+        layout="@layout/bottom_menu"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:orientation="horizontal"
-        android:background="#FFFFFF"
-        android:gravity="center">
-
-        <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_home"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#1565C0" />
-
-        <TextView
-            android:id="@+id/navRoute"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_route"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navReservation"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_booking"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navMyInfo"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_profile"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-    </LinearLayout>
+        android:layout_height="72dp" />
 
 </LinearLayout>

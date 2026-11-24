@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F4F5F8">
+    android:background="@color/screen_background">
 
     <!-- 상단 헤더 -->
     <LinearLayout
@@ -12,7 +12,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="20dp"
-        android:background="#FFFFFF">
+        android:background="@android:color/white">
 
         <TextView
             android:layout_width="0dp"
@@ -21,7 +21,7 @@
             android:text="@string/stop_info_title"
             android:textSize="18sp"
             android:textStyle="bold"
-            android:textColor="#202936" />
+            android:textColor="@color/text_primary" />
 
         <TextView
             android:id="@+id/btnHome"
@@ -94,6 +94,7 @@
 
     </ScrollView>
 
+    <!-- 버스 노선 상세 버튼 -->
     <TextView
         android:id="@+id/btnRouteDetail"
         android:layout_width="match_parent"
@@ -104,7 +105,7 @@
         android:text="@string/view_bus_route_detail"
         android:textSize="15sp"
         android:textStyle="bold"
-        android:textColor="#FFFFFF"
+        android:textColor="@android:color/white"
         android:background="@drawable/bg_busstop_route"
         android:clickable="true"
         android:focusable="true" />
@@ -120,68 +121,15 @@
         android:text="@string/find_route_with_bus"
         android:textSize="15sp"
         android:textStyle="bold"
-        android:textColor="#FFFFFF"
+        android:textColor="@android:color/white"
         android:background="@drawable/bg_busstop_route"
         android:clickable="true"
         android:focusable="true" />
 
     <!-- 하단 내비게이션 -->
-    <LinearLayout
+    <include
+        layout="@layout/bottom_menu"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:background="#FFFFFF">
-
-        <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_home"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#1565C0"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/navRoute"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_route"
-            android:textSize="15sp"
-            android:textColor="#475467"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/navBookmark"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_booking"
-            android:textSize="15sp"
-            android:textColor="#475467"
-            android:clickable="true"
-            android:focusable="true" />
-
-        <TextView
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_profile"
-            android:textSize="15sp"
-            android:textColor="#475467"
-            android:clickable="true"
-            android:focusable="true" />
-
-    </LinearLayout>
+        android:layout_height="72dp" />
 
 </LinearLayout>

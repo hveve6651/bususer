@@ -13,19 +13,18 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.core.content.edit
 import androidx.core.graphics.createBitmap
-import com.example.bususer.BottomNavigation.showLongMessage
-import com.example.bususer.BottomNavigation.showMessage
 import com.example.bususer.BusAPI.RouteStop
 import com.skt.Tmap.TMapMarkerItem
 import com.skt.Tmap.TMapPoint
-import com.skt.Tmap.TMapPolyLine
 import com.skt.Tmap.TMapView
 import java.util.concurrent.Executors
+import java.util.UUID
 
 class RouteActivity : Activity() {
 
+    private var checkingLogin = false
     private val executor = Executors.newSingleThreadExecutor()
-    private val boardingGeofence by lazy { BoardingGeofence(this) }
+    private val boardingGeofence by lazy { Geofence(this) }
 
     private lateinit var tMapView: TMapView
 
@@ -64,7 +63,7 @@ class RouteActivity : Activity() {
 
     @Volatile
     private var roadRequestVersion = 0
-    private val roadPathCache = mutableMapOf<String, List<List<BusRouteAPI.Point>>>()
+    private val roadPathCache = mutableMapOf<String, List<List<RouteAPI.Point>>>()
 
     private enum class StopMarkerType {
         BOARDING,
@@ -88,7 +87,10 @@ class RouteActivity : Activity() {
 
         private const val ROUTE_LINE_ID = "selected_bus_route"
 
-        private const val ROUTE_PREFS = "route_selection"
+        internal const val ROUTE_PREFS = "route_selection"
+        private const val STATE_SESSION = "route_selection_session"
+        // 같은 앱 실행 중의 화면 회전과 종료 후 복원을 구분한다.
+        private val sessionId = UUID.randomUUID().toString()
         private const val PREF_ROUTE_ID = "route_id"
         private const val PREF_ROUTE_NUMBER = "route_number"
         private const val PREF_BOARDING_STOP_ID = "boarding_stop_id"
@@ -98,8 +100,16 @@ class RouteActivity : Activity() {
 
     }
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        val sameSession = savedInstanceState?.getString(STATE_SESSION) == sessionId
+        super.onCreate(if (sameSession) savedInstanceState else null)
+        if (savedInstanceState != null && !sameSession) {
+            // 운영체제가 이전 화면을 복원해도 예전 전달값으로 경로를 다시 선택하지 않는다.
+            listOf(EXTRA_ROUTE_ID, EXTRA_ROUTE_NUMBER, EXTRA_BOARDING_STOP_ID,
+                EXTRA_BOARDING_STOP_NAME, EXTRA_SELECTED_STOP_ID, EXTRA_SELECTED_STOP_NAME)
+                .forEach { intent.removeExtra(it) }
+        }
 
         loadIntentData()
         setContentView(R.layout.activity_route)
@@ -116,6 +126,20 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 같은 앱 실행 중에는 화면을 다시 만들어도 선택을 유지한다.
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_SESSION, sessionId)
+    }
+
+    // 앱 종료 전의 화면 내용은 복원하지 않는다.
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        if (savedInstanceState.getString(STATE_SESSION) == sessionId) {
+            super.onRestoreInstanceState(savedInstanceState)
+        }
+    }
+
+    // 이전 화면에서 전달한 경로와 정류장 정보를 읽는다.
     private fun loadIntentData() {
         // 새 Intent 값이 있으면 사용하고, 없으면 이전에 저장한 선택값을 복원한다.
         val preferences = getSharedPreferences(ROUTE_PREFS, MODE_PRIVATE)
@@ -171,15 +195,17 @@ class RouteActivity : Activity() {
         saveRouteSelection()
     }
 
+    // 전달받은 문자열에서 빈 값과 불필요한 공백을 정리한다.
     private fun normalizedExtra(key: String): String? =
         intent.getStringExtra(key)
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
 
+    // 현재 선택한 노선과 정류장 정보를 저장한다.
     private fun saveRouteSelection() {
         if (!hasRouteSelection()) return
 
-        // 앱을 다시 열거나 화면을 이동해도 선택한 경로를 유지한다.
+        // 실행 중 탭을 이동할 때 유지하며, 앱이 새로 시작되면 Application에서 지운다.
         getSharedPreferences(ROUTE_PREFS, MODE_PRIVATE).edit {
             putString(PREF_ROUTE_ID, routeId)
             putString(PREF_ROUTE_NUMBER, routeNumber)
@@ -190,11 +216,13 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 화면에 표시할 노선이 선택되어 있는지 확인한다.
     private fun hasRouteSelection(): Boolean =
         !routeNumber.isNullOrBlank() &&
                 (!boardingStopId.isNullOrBlank() ||
                         !boardingStopName.isNullOrBlank())
 
+    // XML의 화면 요소를 Kotlin 변수에 연결한다.
     private fun initViews() {
         mapContainer = findViewById(R.id.mapContainer)
         txtStart = findViewById(R.id.txtStart)
@@ -209,6 +237,7 @@ class RouteActivity : Activity() {
             } ?: getString(R.string.bus_not_selected)
     }
 
+    // 지도 객체를 만들고 초기 설정을 적용한다.
     private fun initTMap() {
 
         try {
@@ -304,6 +333,7 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 정류장에 사용할 수 있는 좌표가 있는지 확인한다.
     private fun hasValidCoordinates(
         stop: RouteStop
     ): Boolean {
@@ -319,6 +349,7 @@ class RouteActivity : Activity() {
                 lon in -180.0..180.0
     }
 
+    // 노선 목록에서 승차 정류장의 위치를 찾는다.
     private fun findBoardingStopIndex(
         stops: List<RouteStop>
     ): Int {
@@ -411,10 +442,11 @@ class RouteActivity : Activity() {
         loadRoadPath(selectedStops)
     }
 
+    // 선택한 구간의 도로 경로를 조회하거나 저장된 결과를 사용한다.
     private fun loadRoadPath(stops: List<RouteStop>) {
         if (!hasValidCoordinates(stops.first()) || !hasValidCoordinates(stops.last())) return
         val coordinates = stops.filter { hasValidCoordinates(it) }.map {
-            BusRouteAPI.Point(it.latitude!!, it.longitude!!)
+            RouteAPI.Point(it.latitude!!, it.longitude!!)
         }
         val points = coordinates.filterIndexed { index, point ->
             index == 0 || point != coordinates[index - 1]
@@ -432,7 +464,7 @@ class RouteActivity : Activity() {
         txtRouteMapStatus.setText(R.string.route_road_loading)
         executor.execute {
             val result = runCatching {
-                val paths = mutableListOf<List<BusRouteAPI.Point>>()
+                val paths = mutableListOf<List<RouteAPI.Point>>()
                 // 출발 + 경유 5개 + 도착을 묶고, 마지막 지점부터 다음 구간을 이어 조회한다.
                 val sections = points.windowed(size = 7, step = 6, partialWindows = true)
                     .filter { it.size >= 2 }
@@ -454,20 +486,17 @@ class RouteActivity : Activity() {
         }
     }
 
-    private fun drawRoadPath(paths: List<List<BusRouteAPI.Point>>, stopCount: Int) {
+    // 조회한 도로 경로를 지도에 선으로 표시한다.
+    private fun drawRoadPath(paths: List<List<RouteAPI.Point>>, stopCount: Int) {
         tMapView.removeAllTMapPolyLine()
         paths.forEachIndexed { index, points ->
-            val line = TMapPolyLine().apply {
-                setLineColor(Color.rgb(33, 99, 197))
-                setLineWidth(6f)
-                points.forEach { addLinePoint(TMapPoint(it.latitude, it.longitude)) }
-            }
-            tMapView.addTMapPolyLine("${ROUTE_LINE_ID}_$index", line)
+            tMapView.addRouteLine("${ROUTE_LINE_ID}_$index", points, Color.rgb(33, 99, 197), 6f)
         }
-        moveCameraToPoints(paths.flatten().map { TMapPoint(it.latitude, it.longitude) })
+        tMapView.showRoutePoints(paths.flatten().map { TMapPoint(it.latitude, it.longitude) })
         txtRouteMapStatus.text = getString(R.string.route_road_legend, stopCount)
     }
 
+    // 지도 상태 안내를 표시한다.
     private fun showMapMessage(message: String) {
         txtRouteMapStatus.text = message
         showMessage(message)
@@ -517,6 +546,7 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 정류장 종류에 맞는 지도 마커 그림을 만든다.
     private fun createStopMarkerIcon(type: StopMarkerType): Bitmap {
         val density = resources.displayMetrics.density
         if (type == StopMarkerType.INTERMEDIATE) {
@@ -556,49 +586,12 @@ class RouteActivity : Activity() {
         stops: List<RouteStop>
     ) {
 
-        moveCameraToPoints(stops.filter { hasValidCoordinates(it) }.map {
+        tMapView.showRoutePoints(stops.filter { hasValidCoordinates(it) }.map {
             TMapPoint(it.latitude!!, it.longitude!!)
         })
     }
 
-    private fun moveCameraToPoints(points: List<TMapPoint>) {
-        val latitudes = points.map { it.latitude }
-        val longitudes = points.map { it.longitude }
-
-        if (latitudes.isEmpty() || longitudes.isEmpty()) {
-            return
-        }
-
-        val minLat = latitudes.minOrNull() ?: return
-        val maxLat = latitudes.maxOrNull() ?: return
-
-        val minLon = longitudes.minOrNull() ?: return
-        val maxLon = longitudes.maxOrNull() ?: return
-
-        val centerLat = (minLat + maxLat) / 2.0
-        val centerLon = (minLon + maxLon) / 2.0
-
-        tMapView.setCenterPoint(
-            centerLon,
-            centerLat
-        )
-
-        val latRange = maxLat - minLat
-        val lonRange = maxLon - minLon
-
-        val zoomLevel = when {
-
-            latRange > 0.20 || lonRange > 0.20 -> 10
-            latRange > 0.10 || lonRange > 0.10 -> 11
-            latRange > 0.05 || lonRange > 0.05 -> 12
-            latRange > 0.02 || lonRange > 0.02 -> 13
-
-            else -> 14
-        }
-
-        tMapView.setZoomLevel(zoomLevel)
-    }
-
+    // 선택한 승하차 정류장과 예약 버튼 상태를 갱신한다.
     private fun updateStopInfo() {
         btnReserveRoute.isEnabled = !routeId.isNullOrBlank() && !routeNumber.isNullOrBlank() &&
             selectedReservationStops() != null
@@ -636,6 +629,7 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 화면의 버튼과 메뉴에 클릭 동작을 연결한다.
     private fun setupListeners() {
 
         findViewById<TextView>(R.id.btnHome)
@@ -647,15 +641,10 @@ class RouteActivity : Activity() {
         }
         btnReserveRoute.setOnClickListener { reserveSelectedRoute() }
 
-        BottomNavigation.setup(
-            this,
-            R.id.navHome,
-            R.id.navRoute,
-            R.id.navBooking,
-            R.id.navProfile
-        )
+        BottomNavigation.setup(this, R.id.navRoute)
     }
 
+    // 예약할 수 있는 승차 정류장과 하차 정류장을 찾는다.
     private fun selectedReservationStops(): Pair<RouteStop, RouteStop>? {
         val boardingIndex = findBoardingStopIndex(busStops)
         val alightingIndex = if (!selectedStopId.isNullOrBlank()) {
@@ -671,12 +660,30 @@ class RouteActivity : Activity() {
         return boarding to alighting
     }
 
-    private fun reserveSelectedRoute() {
+    // 선택한 경로 정보로 예약을 만든다.
+    private fun reserveSelectedRoute(loginChecked: Boolean = false) {
         val stops = selectedReservationStops()
         val currentRouteId = routeId
         val currentRouteNumber = routeNumber
         if (stops == null || currentRouteId.isNullOrBlank() || currentRouteNumber.isNullOrBlank()) {
             showMessage(R.string.local_reservation_select_stops)
+            return
+        }
+        if (!loginChecked) {
+            if (checkingLogin) return
+            checkingLogin = true
+            btnReserveRoute.isEnabled = false
+            ProfileActivity.checkLogin(this, executor) { loggedIn ->
+                checkingLogin = false
+                btnReserveRoute.isEnabled = true
+                when (loggedIn) {
+                    true -> reserveSelectedRoute(true)
+                    false -> {
+                        ProfileActivity.openForLogin(this, ProfileActivity.REQUEST_RESERVATION_LOGIN, R.string.auth_reservation_required)
+                    }
+                    null -> Unit
+                }
+            }
             return
         }
         val reservation = ReservationStore.Reservation(
@@ -699,6 +706,7 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 하차 정류장 선택 화면을 연다.
     private fun openSelectStopScreen() {
 
         if (!hasRouteSelection()) {
@@ -723,6 +731,7 @@ class RouteActivity : Activity() {
         )
     }
 
+    // 이전 화면에서 선택한 결과를 받아 반영한다.
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(
         requestCode: Int,
@@ -735,6 +744,12 @@ class RouteActivity : Activity() {
             resultCode,
             data
         )
+        if (requestCode == ProfileActivity.REQUEST_RESERVATION_LOGIN) {
+            if (resultCode == RESULT_OK) reserveSelectedRoute(true)
+            else showMessage(R.string.auth_reservation_cancelled)
+            return
+        }
+
 
         if (
             requestCode == REQUEST_SELECT_STOP &&
@@ -762,6 +777,7 @@ class RouteActivity : Activity() {
         }
     }
 
+    // 사용자가 선택한 권한 허용 결과를 처리한다.
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
@@ -769,11 +785,13 @@ class RouteActivity : Activity() {
         boardingGeofence.onRequestPermissionsResult(requestCode)
     }
 
+    // 화면이 보이지 않을 때 진행 중인 갱신이나 위치 확인을 정리한다.
     override fun onStop() {
         boardingGeofence.cancel()
         super.onStop()
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         boardingGeofence.cancel()
         roadRequestVersion++

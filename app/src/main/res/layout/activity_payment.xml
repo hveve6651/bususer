@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:fillViewport="true" android:background="@android:color/white"
+    android:fitsSystemWindows="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="16dp">
+        <!-- 테스트 결제 금액과 처리 상태 -->
+        <TextView android:id="@+id/paymentAmount" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold"
+            android:textColor="@color/text_primary" />
+        <TextView android:id="@+id/paymentStatus" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="12dp"
+            android:text="@string/payment_test_notice" android:accessibilityLiveRegion="polite" />
+        <!-- 토스 결제수단 선택과 필수 약관 동의 -->
+        <com.tosspayments.paymentsdk.view.PaymentMethod
+            android:id="@+id/payment_widget" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+        <com.tosspayments.paymentsdk.view.Agreement
+            android:id="@+id/agreement_widget" android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+        <!-- 결제 요청·재시도 및 이전 화면 이동 -->
+        <Button android:id="@+id/paymentSubmit" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/payment_test_submit"
+            android:enabled="false" />
+        <Button android:id="@+id/paymentClose" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/payment_back" />
+    </LinearLayout>
+</ScrollView>

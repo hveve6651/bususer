@@ -12,7 +12,7 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="20dp"
-        android:background="#FFFFFF">
+        android:background="@android:color/white">
 
         <TextView
             android:layout_width="0dp"
@@ -21,7 +21,7 @@
             android:text="@string/nearby_map_title"
             android:textStyle="bold"
             android:textSize="18sp"
-            android:textColor="#202936" />
+            android:textColor="@color/text_primary" />
 
         <TextView
             android:id="@+id/btnHome"
@@ -42,6 +42,7 @@
         android:layout_margin="12dp"
         android:background="#E9ECEF">
 
+        <!-- 선택한 경로를 그리는 지도 -->
         <FrameLayout
             android:id="@+id/mapContainer"
             android:layout_width="match_parent"
@@ -57,62 +58,37 @@
             android:gravity="center"
             android:text="@string/symbol_current_location"
             android:textSize="30sp"
-            android:textColor="#202936"
+            android:textColor="@color/text_primary"
             android:background="@drawable/bg_location_button"
             android:elevation="5dp" />
 
     </FrameLayout>
 
-    <!-- 홈, 경로, 예약, 내 정보 화면으로 이동하는 하단 메뉴 -->
+    <!-- 마커를 한 번 누르면 표시되는 정류장 정보와 상세 이동 버튼 -->
     <LinearLayout
+        android:id="@+id/selectedStopPanel"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:orientation="horizontal"
-        android:gravity="center"
-        android:background="#FFFFFF"
-        android:elevation="8dp">
-
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:visibility="gone">
         <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_home"
-            android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="#1565C0" />
-
-        <TextView
-            android:id="@+id/navRoute"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_route"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navReservation"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_booking"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_profile"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
+            android:id="@+id/selectedStopName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="18sp"
+            android:textColor="@color/text_primary" />
+        <Button
+            android:id="@+id/selectedStopDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/nearby_stop_details" />
     </LinearLayout>
+
+    <!-- 홈, 경로, 예약, 내 정보 화면으로 이동하는 하단 메뉴 -->
+    <include
+        layout="@layout/bottom_menu"
+        android:layout_width="match_parent"
+        android:layout_height="72dp" />
 
 </LinearLayout>

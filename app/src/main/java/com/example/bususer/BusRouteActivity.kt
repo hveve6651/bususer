@@ -3,7 +3,6 @@ package com.example.bususer
 import android.app.Activity
 import android.app.AlertDialog
 import android.widget.Button
-import com.example.bususer.BottomNavigation.showMessage
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -18,7 +17,6 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import com.example.bususer.BottomNavigation.dp
 import com.example.bususer.BusAPI.RouteBusLocation
 import com.example.bususer.BusAPI.RouteStop
 import java.util.concurrent.Executors
@@ -31,10 +29,12 @@ class BusRouteActivity : Activity() {
         private const val EXTRA_STOP_ID = "stopId"
         private const val EXTRA_RESERVATION_ID = "boardingReservationId"
 
+        // 예약한 버스를 선택할 화면으로 이동할 정보를 만든다.
         fun createBoardingIntent(context: Context, reservationId: String): Intent =
             Intent(context, BusRouteActivity::class.java).putExtra(EXTRA_RESERVATION_ID, reservationId)
         private const val LOCATION_REFRESH_MS = 60_000L
 
+        // 이 화면으로 이동할 때 전달할 정보를 만든다.
         fun createIntent(
             context: Context,
             routeId: String,
@@ -72,6 +72,7 @@ class BusRouteActivity : Activity() {
     private val secondary = "#697586".toColorInt()
 
     private val refreshRunnable = object : Runnable {
+        // 예약된 주기에 맞춰 실시간 정보를 갱신한다.
         override fun run() {
             if (routeStops.isNotEmpty()) {
                 loadBusLocations()
@@ -80,6 +81,7 @@ class BusRouteActivity : Activity() {
         }
     }
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_busroute)
@@ -139,6 +141,7 @@ class BusRouteActivity : Activity() {
                     boardingLegIndex = reservation.completedRideLegs
                     tvRouteNumber.text = getString(R.string.bus_number_format, leg.routeNumber)
                     tvRouteInfo.text = getString(R.string.ride_select_instruction, leg.from, leg.to)
+                    // 탑승할 노선을 설정하고 정류장과 차량 위치를 조회한다.
                     fun selectRoute(route: BusAPI.BusRouteSearchResult) {
                         routeId = route.id
                         routeNumber = route.number
@@ -157,6 +160,7 @@ class BusRouteActivity : Activity() {
         }
     }
 
+    // 탑승할 차량을 선택하고 예약에 기록한다.
     private fun selectBoardingBus(bus: RouteBusLocation) {
         val id = boardingReservationId ?: return
         AlertDialog.Builder(this).setTitle(R.string.ride_confirm_vehicle)
@@ -175,6 +179,7 @@ class BusRouteActivity : Activity() {
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
+    // 화면이 보일 때 실시간 정보 갱신을 시작한다.
     override fun onStart() {
         super.onStart()
         // 화면이 다시 보이면 60초 간격의 실시간 버스 위치 갱신을 시작한다.
@@ -182,12 +187,14 @@ class BusRouteActivity : Activity() {
         handler.postDelayed(refreshRunnable, LOCATION_REFRESH_MS)
     }
 
+    // 화면이 보이지 않을 때 진행 중인 갱신이나 위치 확인을 정리한다.
     override fun onStop() {
         // 화면이 보이지 않을 때는 예약된 갱신을 취소해 API 호출을 낭비하지 않는다.
         handler.removeCallbacks(refreshRunnable)
         super.onStop()
     }
 
+    // 노선의 정류장 목록을 조회한다.
     private fun loadRouteStops() {
         tvRouteStatus.visibility = View.VISIBLE
         tvRouteStatus.setText(R.string.route_stops_loading)
@@ -241,6 +248,7 @@ class BusRouteActivity : Activity() {
         }
     }
 
+    // 노선에서 운행 중인 버스 위치를 조회한다.
     private fun loadBusLocations() {
         // 이전 실시간 위치 요청이 진행 중이면 다음 요청을 건너뛴다.
         if (isLoadingLocations || routeStops.isEmpty()) return
@@ -288,6 +296,7 @@ class BusRouteActivity : Activity() {
         }
     }
 
+    // 정류장 순서와 버스 위치를 화면에 표시한다.
     private fun showRouteStops() {
         routeStopContainer.removeAllViews()
 
@@ -422,6 +431,7 @@ class BusRouteActivity : Activity() {
         }
     }
 
+    // 정류장 사이를 연결하는 선을 만든다.
     private fun lineView(visible: Boolean): View {
         return View(this).apply {
             setBackgroundColor(
@@ -430,6 +440,7 @@ class BusRouteActivity : Activity() {
         }
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         handler.removeCallbacks(refreshRunnable)
         executor.shutdownNow()

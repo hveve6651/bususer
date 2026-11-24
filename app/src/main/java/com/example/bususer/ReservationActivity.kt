@@ -9,7 +9,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
-import com.example.bususer.BottomNavigation.showMessage
 import com.example.bususer.ReservationStore.BoardingStatus
 import java.text.DateFormat
 import java.util.Date
@@ -32,25 +31,21 @@ class ReservationActivity : Activity() {
         }
     }
 
-    private val boardingGeofence by lazy { BoardingGeofence(this) }
+    private val boardingGeofence by lazy { Geofence(this) }
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_reservation)
 
-        BottomNavigation.setup(
-            this,
-            R.id.navHome,
-            R.id.navRoute,
-            R.id.navReservation,
-            R.id.navProfile
-        )
+        BottomNavigation.setup(this, R.id.navReservation)
 
         findViewById<View>(R.id.btnHome).setOnClickListener {
             BottomNavigation.navigateHome(this)
         }
     }
 
+    // 화면으로 돌아오면 최신 내용을 표시한다.
     override fun onResume() {
         super.onResume()
         // 이미 열려 있던 예약 탭으로 돌아온 경우에도 새 내역을 다시 읽는다.
@@ -58,6 +53,7 @@ class ReservationActivity : Activity() {
         syncReservations()
     }
 
+    // 서버와 예약 정보를 맞추고 목록을 갱신한다.
     private fun syncReservations() {
         val owner = runCatching { AuthAPI.reservationOwner(this) }.getOrNull()
         ReservationSync.sync(this) { error ->
@@ -70,6 +66,7 @@ class ReservationActivity : Activity() {
         }
     }
 
+    // 저장된 예약 목록과 상태를 표시한다.
     private fun showReservations() {
         val container = findViewById<LinearLayout>(R.id.reservationList)
         val count = findViewById<TextView>(R.id.reservationCount)
@@ -97,7 +94,7 @@ class ReservationActivity : Activity() {
                 }
                 // 추천 경로 예약은 탑승 예약 전에도 상세 버튼 옆에서 삭제할 수 있다.
                 card.findViewById<Button>(R.id.btnDeleteReservation).apply {
-                    isVisible = recommended
+                    isVisible = recommended && reservation.pendingPaymentLeg == 0
                     setOnClickListener { button -> cancelReservation(reservation, button, deleting = true) }
                 }
                 card.findViewById<TextView>(R.id.reservationBoardingStop).text =
@@ -113,14 +110,16 @@ class ReservationActivity : Activity() {
                 val state = reservation.boardingStatus
                 card.findViewById<Button>(R.id.btnConfirmBoarding).apply {
                     isVisible = state != BoardingStatus.PENDING
-                    isEnabled = state != BoardingStatus.COMPLETED
-                    setText(when (state) {
+                    isEnabled = reservation.pendingPaymentLeg > 0 || state != BoardingStatus.COMPLETED
+                    setText(if (reservation.pendingPaymentLeg > 0) R.string.payment_open else when (state) {
                         BoardingStatus.BOARDED -> R.string.ride_resume
                         BoardingStatus.COMPLETED -> R.string.local_reservation_alighting_done
                         else -> R.string.local_reservation_confirm_boarding
                     })
                     setOnClickListener {
-                        if (state == BoardingStatus.BOARDED && reservation.rideVehicleId.isNotBlank()) {
+                        if (reservation.pendingPaymentLeg > 0) {
+                            PaymentActivity.open(this@ReservationActivity, reservation, this)
+                        } else if (state == BoardingStatus.BOARDED && reservation.rideVehicleId.isNotBlank()) {
                             startActivity(RideActivity.createIntent(this@ReservationActivity, reservation.id))
                         } else {
                             startActivity(BusRouteActivity.createBoardingIntent(this@ReservationActivity, reservation.id))
@@ -128,6 +127,7 @@ class ReservationActivity : Activity() {
                     }
                 }
                 card.findViewById<Button>(R.id.btnCancelReservation).apply {
+                    isVisible = reservation.pendingPaymentLeg == 0
                     val pending = state == BoardingStatus.PENDING
                     setText(if (pending) R.string.local_reservation_reserve_boarding
                         else R.string.local_reservation_cancel)
@@ -149,6 +149,7 @@ class ReservationActivity : Activity() {
         }
     }
 
+    // 위치 조건을 확인하고 승차 예약을 진행한다.
     private fun requestBoardingReservation(reservation: ReservationStore.Reservation, button: View) {
         boardingGeofence.cancel()
         val point = ReservationStore.boardingPoint(reservation)
@@ -159,6 +160,7 @@ class ReservationActivity : Activity() {
         }
     }
 
+    // 현재 상태를 확인하고 예약을 다음 승차 단계로 변경한다.
     private fun advanceBoarding(reservation: ReservationStore.Reservation, button: View) {
         button.isEnabled = false
         try {
@@ -178,6 +180,7 @@ class ReservationActivity : Activity() {
         }
     }
 
+    // 취소 확인 후 선택한 예약을 삭제한다.
     private fun cancelReservation(
         reservation: ReservationStore.Reservation, button: View, deleting: Boolean = false
     ) {
@@ -200,6 +203,7 @@ class ReservationActivity : Activity() {
         }
     }
 
+    // 사용자가 선택한 권한 허용 결과를 처리한다.
     override fun onRequestPermissionsResult(
         requestCode: Int, permissions: Array<out String>, grantResults: IntArray
     ) {
@@ -207,11 +211,13 @@ class ReservationActivity : Activity() {
         boardingGeofence.onRequestPermissionsResult(requestCode)
     }
 
+    // 화면이 보이지 않을 때 진행 중인 갱신이나 위치 확인을 정리한다.
     override fun onStop() {
         boardingGeofence.cancel()
         super.onStop()
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         boardingGeofence.cancel()
         super.onDestroy()

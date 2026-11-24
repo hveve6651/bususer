@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:fitsSystemWindows="true" android:background="#F4F5F8">
+    android:orientation="vertical" android:fitsSystemWindows="true" android:background="@color/screen_background">
+    <!-- 내 정보 제목 -->
     <TextView android:layout_width="match_parent" android:layout_height="56dp"
         android:gravity="center_vertical" android:paddingHorizontal="20dp"
         android:text="@string/auth_title" android:textSize="20sp" android:textStyle="bold" />
+    <!-- 회원 정보와 로그인 입력 영역 -->
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="vertical" android:padding="20dp">
             <TextView android:id="@+id/authUser" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textSize="18sp" android:visibility="gone" />
+            <!-- 로그인과 회원가입 입력 폼 -->
             <LinearLayout android:id="@+id/authForm" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical">
                 <EditText android:id="@+id/authName" android:layout_width="match_parent"
@@ -50,22 +53,21 @@
                 android:layout_height="wrap_content" android:text="@string/auth_logout" android:visibility="gone" />
             <ProgressBar android:id="@+id/authProgress" android:layout_width="32dp"
                 android:layout_height="32dp" android:layout_gravity="center" android:visibility="gone" />
+            <!-- 회원 요청 결과 안내 -->
             <TextView android:id="@+id/authStatus" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:paddingTop="12dp" android:accessibilityLiveRegion="polite" />
+            <!-- 접속에 실패한 요청을 다시 실행하는 버튼 -->
+            <Button
+                android:id="@+id/authRetry"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/connection_retry"
+                android:visibility="gone" />
         </LinearLayout>
     </ScrollView>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:orientation="horizontal">
-        <TextView android:id="@+id/navHome" android:layout_width="0dp"
-            android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
-            android:text="@string/nav_home" />
-        <TextView android:id="@+id/navRoute" android:layout_width="0dp"
-            android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
-            android:text="@string/nav_route" />
-        <TextView android:id="@+id/navReservation" android:layout_width="0dp"
-            android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
-            android:text="@string/nav_booking" />
-        <TextView android:id="@+id/navProfile" android:layout_width="0dp"
-            android:layout_height="match_parent" android:layout_weight="1" android:gravity="center"
-            android:text="@string/nav_profile" />
-    </LinearLayout>
+    <!-- 공통 하단 메뉴 -->
+    <include
+        layout="@layout/bottom_menu"
+        android:layout_width="match_parent"
+        android:layout_height="64dp" />
 </LinearLayout>

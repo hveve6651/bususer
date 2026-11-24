@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="boarding_geofence_outside">정류장의 100m내에서만 승차 예약이 가능합니다</string>
-    <string name="boarding_geofence_checking">승차 정류장과의 거리를 확인하고 있습니다.</string>
-    <string name="boarding_geofence_permission_required">100m 범위 확인을 위해 앱의 정확한 위치 권한을 허용해 주세요.</string>
-    <string name="boarding_geofence_enable_gps">기기의 위치 서비스를 켠 뒤 다시 승차 예약해 주세요.</string>
-    <string name="boarding_geofence_location_failed">현재 위치를 정확하게 확인하지 못했습니다. GPS 수신 상태를 확인하고 다시 시도해 주세요.</string>
-    <string name="boarding_geofence_stop_missing">승차 정류장의 위치 정보가 없습니다. 경로를 다시 검색해 예약해 주세요.</string>
-</resources>

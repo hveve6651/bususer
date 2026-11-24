@@ -11,6 +11,6 @@
     <!-- 카드 영역을 구분하는 테두리 -->
     <stroke
         android:width="1dp"
-        android:color="#E4E7EC" />
+        android:color="@color/card_border" />
 
 </shape>

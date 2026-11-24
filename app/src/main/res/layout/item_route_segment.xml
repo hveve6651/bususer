@@ -7,53 +7,59 @@
     android:orientation="vertical"
     android:padding="16dp">
 
+    <!-- 이동 수단 -->
     <TextView
         android:id="@+id/segmentMode"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_route_secondary_button"
         android:padding="8dp"
-        android:textColor="#2163C5"
+        android:textColor="@color/route_primary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
+    <!-- 이동 구간 안내 -->
     <TextView
         android:id="@+id/segmentInstructions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:lineSpacingExtra="6dp"
-        android:textColor="#202936"
+        android:textColor="@color/text_primary"
         android:textSize="15sp"
         android:textStyle="bold" />
 
+    <!-- 시간과 거리 정보 -->
     <TextView
         android:id="@+id/segmentMetrics"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="#667085"
+        android:textColor="@color/text_hint"
         android:textSize="13sp" />
 
+    <!-- 대체 버스 안내 -->
     <TextView
         android:id="@+id/segmentAlternatives"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="#667085"
+        android:textColor="@color/text_hint"
         android:textSize="13sp"
         android:visibility="gone" />
 
+    <!-- 상세 이동 설명 -->
     <TextView
         android:id="@+id/segmentSteps"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:lineSpacingExtra="5dp"
-        android:textColor="#475467"
+        android:textColor="@color/text_secondary"
         android:textSize="13sp"
         android:visibility="gone" />
 
+    <!-- 정류장 목록 펼치기 버튼 -->
     <Button
         android:id="@+id/segmentStopsToggle"
         style="@style/RouteSearchSecondaryButton"
@@ -62,13 +68,14 @@
         android:layout_marginTop="12dp"
         android:visibility="gone" />
 
+    <!-- 구간의 정류장 목록 -->
     <TextView
         android:id="@+id/segmentStops"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:lineSpacingExtra="6dp"
-        android:textColor="#475467"
+        android:textColor="@color/text_secondary"
         android:textSize="13sp"
         android:visibility="gone" />
 </LinearLayout>

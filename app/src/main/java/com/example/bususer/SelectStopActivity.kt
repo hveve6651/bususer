@@ -11,9 +11,6 @@ import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
-import com.example.bususer.BottomNavigation.dp
-import com.example.bususer.BottomNavigation.showLongMessage
-import com.example.bususer.BottomNavigation.showMessage
 import com.example.bususer.BusAPI.RouteStop
 import java.util.concurrent.Executors
 
@@ -32,6 +29,7 @@ class SelectStopActivity : Activity() {
     private var boardingStopId = ""
     private var boardingStopName = ""
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -115,13 +113,7 @@ class SelectStopActivity : Activity() {
             finish()
         }
 
-        BottomNavigation.setup(
-            this,
-            R.id.navHome,
-            R.id.navRoute,
-            R.id.navBooking,
-            R.id.navProfile
-        )
+        BottomNavigation.setup(this, R.id.navReservation)
     }
 
     // 노선의 전체 정류장을 조회한 뒤 승차 정류장 이후 항목만 남긴다.
@@ -243,6 +235,7 @@ class SelectStopActivity : Activity() {
         }
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         executor.shutdownNow()
         super.onDestroy()

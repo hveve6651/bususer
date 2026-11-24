@@ -13,8 +13,6 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
 import androidx.core.widget.doAfterTextChanged
-import com.example.bususer.BottomNavigation.dp
-import com.example.bususer.BottomNavigation.showMessage
 import com.example.bususer.BusAPI.BusRouteSearchResult
 import com.example.bususer.BusAPI.NearbyBusStop
 import java.util.concurrent.Executors
@@ -49,6 +47,7 @@ class SearchActivity : Activity() {
     // 각 검색에 번호를 붙여 오래 걸린 이전 결과가 최신 화면을 덮어쓰지 못하게 한다.
     private var searchVersion = 0
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -254,7 +253,7 @@ class SearchActivity : Activity() {
             stop.longitude
         )
 
-        val card = StopCard.create(this, stop, distance)
+        val card = createStopCard(resultContainer, stop, distance)
 
         card.setOnClickListener {
             openBusStopActivity(stop, distance)
@@ -268,7 +267,7 @@ class SearchActivity : Activity() {
         route: BusRouteSearchResult
     ) {
 
-        val card = StopCard.createContainer(this)
+        val card = createCardContainer()
 
         val numberView = TextView(this).apply {
 
@@ -389,6 +388,7 @@ class SearchActivity : Activity() {
         resultContainer.addView(messageView)
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
 
         searchVersion++

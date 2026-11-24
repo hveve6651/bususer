@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 // 로그인 세션으로 서버가 추천 순서로 정렬한 경로를 받아 온다.
-object BusRouteAPI {
+object RouteAPI {
     const val DEFAULT_SERVER = "http://10.0.2.2:3000"
 
     data class Place(val name: String, val latitude: Double, val longitude: Double)
@@ -25,6 +25,13 @@ object BusRouteAPI {
         val transfers: Int, val walkDistance: Int, val segments: List<Segment>
     )
 
+    // 저장된 서버 주소를 읽고, 설정이 없으면 기본 주소를 사용한다.
+    fun serverAddress(context: Context): String {
+        val settings = context.getSharedPreferences("destination_route", Context.MODE_PRIVATE)
+        return serverAddress(settings.getString("server", DEFAULT_SERVER) ?: DEFAULT_SERVER)
+    }
+
+    // 서버 주소 형식을 검사하고 끝의 슬래시를 정리한다.
     fun serverAddress(value: String): String {
         val address = value.trim().trimEnd('/')
         val uri = address.toUri()
@@ -36,9 +43,10 @@ object BusRouteAPI {
         return address
     }
 
+    // 검색 조건에 맞는 결과를 서버에서 가져온다.
     fun search(context: Context, server: String, start: Place, end: Place): List<Route> {
         val cookie = AuthAPI.sessionCookie(context, server)
-        check(cookie.isNotBlank()) { "내 정보 탭에서 로그인한 뒤 경로를 다시 검색해 주세요." }
+        if (cookie.isBlank()) throw AuthAPI.LoginRequiredException()
         val address = (serverAddress(server) + "/api/routes").toUri().buildUpon()
             .appendQueryParameter("startLat", start.latitude.toString())
             .appendQueryParameter("startLng", start.longitude.toString())
@@ -57,13 +65,13 @@ object BusRouteAPI {
             connection.connect()
             connected = true
             val status = connection.responseCode
+            if (status == 401) throw AuthAPI.LoginRequiredException()
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
             val json = try { JSONObject(text) } catch (_: Exception) {
                 throw Exception("서버 응답을 읽을 수 없습니다. 서버 주소를 확인해 주세요. (HTTP $status)")
             }
             if (status !in 200..299) {
-                if (status == 401) throw Exception("로그인이 만료되었습니다. 내 정보 탭에서 다시 로그인해 주세요.")
                 val error = json.optJSONObject("error")
                 when {
                     error?.optString("code") == "KEY_MISSING" -> throw Exception(
@@ -90,6 +98,7 @@ object BusRouteAPI {
         }
     }
 
+    // 서버 JSON에서 추천 경로 정보를 읽는다.
     internal fun parseRoute(json: JSONObject): Route {
         val segments = json.getJSONArray("segments")
         return Route(
@@ -121,8 +130,10 @@ object BusRouteAPI {
             .put("segments", segments)
     }
 
+    // 위도와 경도를 JSON으로 바꾼다.
     private fun pointToJson(point: Point) = JSONObject().put("lat", point.latitude).put("lng", point.longitude)
 
+    // 경로 JSON에서 이동 구간 정보를 읽는다.
     private fun parseSegment(json: JSONObject): Segment {
         val stops = json.optJSONArray("stops") ?: JSONArray()
         val steps = json.optJSONArray("steps") ?: JSONArray()
@@ -150,6 +161,7 @@ object BusRouteAPI {
         )
     }
 
+    // JSON에서 유효한 좌표를 읽는다.
     private fun parsePoint(json: JSONObject?): Point? {
         val lat = json?.optDouble("lat", Double.NaN) ?: return null
         val lng = json.optDouble("lng", Double.NaN)

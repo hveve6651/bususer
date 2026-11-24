@@ -2,7 +2,6 @@
 <resources>
     <string name="local_reservation_reserve_boarding">승차 예약</string>
     <string name="local_reservation_confirm_boarding">승차 확인</string>
-    <string name="local_reservation_confirm_alighting">하차 확인</string>
     <string name="local_reservation_alighting_done">하차 완료</string>
     <string name="local_reservation_boarding_reserved">승차 예약을 완료했습니다.</string>
     <string name="local_reservation_boarding_confirmed">승차를 확인했습니다.</string>
@@ -36,4 +35,11 @@
     <string name="local_reservation_deleted">예약 내역을 삭제했습니다.</string>
     <string name="local_reservation_delete_failed">예약 내역을 삭제하지 못했습니다. 다시 시도해 주세요.</string>
     <string name="reservation_sync_loading">예약 동기화 중…</string>
+
+    <string name="boarding_geofence_outside">정류장의 100m내에서만 승차 예약이 가능합니다</string>
+    <string name="boarding_geofence_checking">승차 정류장과의 거리를 확인하고 있습니다.</string>
+    <string name="boarding_geofence_permission_required">100m 범위 확인을 위해 앱의 정확한 위치 권한을 허용해 주세요.</string>
+    <string name="boarding_geofence_enable_gps">기기의 위치 서비스를 켠 뒤 다시 승차 예약해 주세요.</string>
+    <string name="boarding_geofence_location_failed">현재 위치를 정확하게 확인하지 못했습니다. GPS 수신 상태를 확인하고 다시 시도해 주세요.</string>
+    <string name="boarding_geofence_stop_missing">승차 정류장의 위치 정보가 없습니다. 경로를 다시 검색해 예약해 주세요.</string>
 </resources>

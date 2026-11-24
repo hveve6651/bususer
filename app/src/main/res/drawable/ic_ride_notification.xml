@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- 상태 표시줄에 사용하는 버스 모양 -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M6,3L18,3Q20,3 20,5L20,18L18,18L18,21L15,21L15,18L9,18L9,21L6,21L6,18L4,18L4,5Q4,3 6,3M6,6L6,12L18,12L18,6ZM6,14L6,16L9,16L9,14ZM15,14L15,16L18,16L18,14Z" />
+</vector>

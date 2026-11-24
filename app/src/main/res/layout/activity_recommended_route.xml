@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFFFFF"
+    android:background="@android:color/white"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -15,14 +15,14 @@
 
         <Button
             android:id="@+id/recommendedBack"
-            style="@style/RouteSearchSecondaryButton"
+            style="@style/RouteSearchButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/destination_back"
             android:padding="0dp"
             android:text="@string/symbol_back"
-            android:textColor="#202936"
+            android:textColor="@color/text_primary"
             android:textSize="30sp" />
 
         <TextView
@@ -31,11 +31,12 @@
             android:layout_marginStart="8dp"
             android:id="@+id/recommendedScreenTitle"
             android:text="@string/recommended_screen_title"
-            android:textColor="#202936"
+            android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- 추천 경로 목록과 상세 정보 -->
     <ScrollView
         android:id="@+id/recommendedScroll"
         android:layout_width="match_parent"
@@ -61,7 +62,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/destination_design_start_label"
-                    android:textColor="#2163C5"
+                    android:textColor="@color/route_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -70,20 +71,20 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="#202936"
+                    android:textColor="@color/text_primary"
                     android:textSize="15sp" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
                     android:layout_marginVertical="12dp"
-                    android:background="#E4E7EC" />
+                    android:background="@color/card_border" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/destination_design_end_label"
-                    android:textColor="#2163C5"
+                    android:textColor="@color/route_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -92,7 +93,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="#202936"
+                    android:textColor="@color/text_primary"
                     android:textSize="15sp" />
             </LinearLayout>
 
@@ -102,7 +103,7 @@
                 android:layout_marginTop="24dp"
                 android:id="@+id/recommendedListTitle"
                 android:text="@string/recommended_list_title"
-                android:textColor="#202936"
+                android:textColor="@color/text_primary"
                 android:textSize="21sp"
                 android:textStyle="bold" />
 
@@ -113,7 +114,7 @@
                 android:lineSpacingExtra="3dp"
                 android:id="@+id/recommendedRankHelp"
                 android:text="@string/destination_rank_help"
-                android:textColor="#667085"
+                android:textColor="@color/text_hint"
                 android:textSize="13sp" />
 
             <ProgressBar
@@ -122,7 +123,7 @@
                 android:layout_height="36dp"
                 android:layout_gravity="center"
                 android:layout_marginTop="24dp"
-                android:indeterminateTint="#2163C5"
+                android:indeterminateTint="@color/route_primary"
                 android:visibility="gone" />
 
             <TextView
@@ -133,9 +134,10 @@
                 android:accessibilityLiveRegion="polite"
                 android:lineSpacingExtra="4dp"
                 android:text="@string/destination_loading"
-                android:textColor="#475467"
+                android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
 
+            <!-- 추천 경로 카드 목록 -->
             <LinearLayout
                 android:id="@+id/destinationResults"
                 android:layout_width="match_parent"
@@ -158,10 +160,11 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingBottom="16dp"
-                    android:textColor="#202936"
+                    android:textColor="@color/text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
+                <!-- 추천 경로 지도 -->
                 <FrameLayout
                     android:id="@+id/destinationMap"
                     android:layout_width="match_parent"
@@ -174,7 +177,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingVertical="12dp"
-                    android:textColor="#667085"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp" />
 
                 <TextView
@@ -182,28 +185,28 @@
                     android:layout_height="wrap_content"
                     android:layout_marginVertical="12dp"
                     android:text="@string/recommended_details_heading"
-                    android:textColor="#202936"
+                    android:textColor="@color/text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
+                <!-- 도보와 버스 이동 구간 목록 -->
                 <LinearLayout
                     android:id="@+id/destinationSegments"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
 
+                <!-- 선택한 추천 경로 예약 -->
                 <Button
                     android:id="@+id/btnReserveRecommendedRoute"
-                    style="@style/RouteSearchSecondaryButton"
+                    style="@style/RouteSearchPrimaryButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_route_primary_button"
                     android:enabled="false"
                     android:minHeight="52dp"
                     android:paddingVertical="12dp"
                     android:text="@string/local_reservation_button"
-                    android:textColor="#FFFFFF"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>

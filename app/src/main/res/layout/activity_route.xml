@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#FFFFFF"
+    android:background="@android:color/white"
     android:fitsSystemWindows="true">
 
     <!-- 상단 제목 -->
@@ -21,7 +21,7 @@
             android:text="@string/route_map_title"
             android:textStyle="bold"
             android:textSize="18sp"
-            android:textColor="#202936" />
+            android:textColor="@color/text_primary" />
 
         <TextView
             android:id="@+id/btnHome"
@@ -30,7 +30,7 @@
             android:gravity="center"
             android:text="@string/symbol_home"
             android:textSize="26sp"
-            android:textColor="#2163C5" />
+            android:textColor="@color/route_primary" />
     </LinearLayout>
 
     <!-- 선택한 버스 정보, 지도, 승하차 정류장을 보여주는 본문 -->
@@ -45,7 +45,7 @@
             android:layout_height="wrap_content"
             android:padding="16dp"
             android:orientation="vertical"
-            android:background="#F4F5F8">
+            android:background="@color/screen_background">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -61,7 +61,7 @@
                     android:text="@string/sample_route_title"
                     android:textStyle="bold"
                     android:textSize="20sp"
-                    android:textColor="#202936" />
+                    android:textColor="@color/text_primary" />
             </LinearLayout>
 
             <TextView
@@ -88,10 +88,11 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     android:text="@string/route_selected_map_title"
-                    android:textColor="#202936"
+                    android:textColor="@color/text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
+                <!-- 선택한 경로를 그리는 지도 -->
                 <FrameLayout
                     android:id="@+id/mapContainer"
                     android:layout_width="match_parent"
@@ -107,7 +108,7 @@
                     android:accessibilityLiveRegion="polite"
                     android:lineSpacingExtra="4dp"
                     android:text="@string/select_route_from_home"
-                    android:textColor="#667085"
+                    android:textColor="@color/text_hint"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -127,7 +128,7 @@
                     android:text="@string/sample_boarding_stop"
                     android:textStyle="bold"
                     android:textSize="15sp"
-                    android:textColor="#2163C5" />
+                    android:textColor="@color/route_primary" />
 
                 <TextView
                     android:id="@+id/txtEnd"
@@ -137,7 +138,7 @@
                     android:text="@string/sample_alighting_stop"
                     android:textStyle="bold"
                     android:textSize="15sp"
-                    android:textColor="#C65A47" />
+                    android:textColor="@color/text_warning" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
@@ -145,17 +146,15 @@
     <!-- 선택한 구간을 기기에 저장하고 예약 탭에서 확인한다. -->
     <Button
         android:id="@+id/btnReserveRoute"
-        style="@style/RouteSearchSecondaryButton"
+        style="@style/RouteSearchPrimaryButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_route_primary_button"
         android:enabled="false"
         android:minHeight="52dp"
         android:paddingVertical="12dp"
         android:text="@string/local_reservation_button"
-        android:textColor="#FFFFFF"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -170,57 +169,14 @@
         android:text="@string/select_alighting_stop"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:textColor="#FFFFFF"
+        android:textColor="@android:color/white"
         android:textAllCaps="false"
-        android:backgroundTint="#2163C5" />
+        android:backgroundTint="@color/route_primary" />
 
     <!-- 홈, 경로, 예약, 내 정보 화면으로 이동하는 하단 메뉴 -->
-    <LinearLayout
+    <include
+        layout="@layout/bottom_menu"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:orientation="horizontal"
-        android:background="#FFFFFF">
-
-        <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_home"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navRoute"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_route"
-            android:textStyle="bold"
-            android:textSize="15sp"
-            android:textColor="#1565C0" />
-
-        <TextView
-            android:id="@+id/navBooking"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_booking"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-
-        <TextView
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_profile"
-            android:textSize="15sp"
-            android:textColor="#475467" />
-    </LinearLayout>
+        android:layout_height="72dp" />
 
 </LinearLayout>

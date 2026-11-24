@@ -5,6 +5,7 @@
     android:background="#F5F6F8"
     android:orientation="vertical"
     android:fitsSystemWindows="true">
+    <!-- 서버 동기화 상태 -->
     <TextView android:id="@+id/reservationSyncStatus"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingHorizontal="16dp" android:paddingVertical="8dp"
@@ -15,7 +16,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:background="#FFFFFF"
+        android:background="@android:color/white"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="20dp">
@@ -25,7 +26,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="@string/reservation_title"
-            android:textColor="#202936"
+            android:textColor="@color/text_primary"
             android:textSize="20sp"
             android:textStyle="bold" />
 
@@ -35,19 +36,21 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:text="@string/symbol_home"
-            android:textColor="#2163C5"
+            android:textColor="@color/route_primary"
             android:textSize="26sp" />
     </LinearLayout>
 
+    <!-- 예약 이용 안내 -->
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingHorizontal="20dp"
         android:paddingTop="16dp"
         android:text="@string/local_reservation_note"
-        android:textColor="#667085"
+        android:textColor="@color/text_hint"
         android:textSize="13sp" />
 
+    <!-- 예약 개수 -->
     <TextView
         android:id="@+id/reservationCount"
         android:layout_width="match_parent"
@@ -55,10 +58,11 @@
         android:paddingHorizontal="20dp"
         android:paddingVertical="12dp"
         android:accessibilityLiveRegion="polite"
-        android:textColor="#202936"
+        android:textColor="@color/text_primary"
         android:textSize="16sp"
         android:textStyle="bold" />
 
+    <!-- 예약 목록과 빈 목록 안내 -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -76,7 +80,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/reservation_empty_symbol"
-                android:textColor="#2163C5"
+                android:textColor="@color/route_primary"
                 android:textSize="42sp" />
 
             <TextView
@@ -84,7 +88,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="@string/reservation_empty_title"
-                android:textColor="#202936"
+                android:textColor="@color/text_primary"
                 android:textSize="17sp"
                 android:textStyle="bold" />
 
@@ -117,53 +121,9 @@
     </FrameLayout>
 
     <!-- 화면 이동을 위한 하단 메뉴 -->
-    <LinearLayout
+    <include
+        layout="@layout/bottom_menu"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:background="#FFFFFF"
-        android:gravity="center"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_home"
-            android:textColor="#475467"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/navRoute"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_route"
-            android:textColor="#475467"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/navReservation"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_booking"
-            android:textColor="#1565C0"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/navProfile"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:text="@string/nav_profile"
-            android:textColor="#475467"
-            android:textSize="15sp" />
-    </LinearLayout>
+        android:layout_height="72dp" />
 
 </LinearLayout>

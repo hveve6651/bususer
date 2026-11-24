@@ -1,6 +1,5 @@
 package com.example.bususer
 
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -41,12 +40,14 @@ class MainActivity : AppCompatActivity() {
     private val directionLoading = mutableSetOf<String>()
 
     private val locationListener = object : LocationListener {
+        // 새로 받은 위치를 현재 작업에 반영한다.
         override fun onLocationChanged(location: Location) {
             loadNearbyStops(location.latitude, location.longitude)
             locationManager.removeUpdates(this)
         }
     }
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -88,13 +89,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra(SearchActivity.EXTRA_CURRENT_LONGITUDE, currentLon)
             })
         }
-        BottomNavigation.setup(
-            this,
-            R.id.navHome,
-            R.id.navRoute,
-            R.id.navReservation,
-            R.id.navMyInfo
-        )
+        BottomNavigation.setup(this, R.id.navHome)
         navHome.setOnClickListener {
             etSearch.setText("")
             renderStops()
@@ -106,34 +101,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 위치 권한을 확인하고 현재 위치 조회를 시작한다.
     private fun requestLocation(forceRefresh: Boolean = false) {
-        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-
-        if (!fine && !coarse) {
-            requestPermissions(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ),
-                LOCATION_REQUEST
-            )
-            return
-        }
+        if (!ensureLocationPermission(LOCATION_REQUEST)) return
         startLocation(forceRefresh)
     }
 
+    // 저장된 위치를 확인하거나 새 위치 수신을 시작한다.
     private fun startLocation(forceRefresh: Boolean = false) {
         try {
             locationManager.removeUpdates(locationListener)
 
             if (!forceRefresh) {
-                val providers = locationManager.getProviders(true)
-                val lastLocation = providers.mapNotNull {
-                    locationManager.getLastKnownLocation(it)
-                }.maxByOrNull { it.time }
+                val lastLocation = locationManager.latestKnownLocation()
 
                 if (lastLocation != null) {
                     loadNearbyStops(lastLocation.latitude, lastLocation.longitude)
@@ -163,6 +143,7 @@ class MainActivity : AppCompatActivity() {
     }
 
 
+    // 현재 좌표 주변의 정류장을 조회한다.
     private fun loadNearbyStops(latitude: Double, longitude: Double) {
 
         // 주소와 정류장 조회가 끝나기 전까지 사용자에게 로딩 상태를 보여준다.
@@ -246,6 +227,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 정류장 목록을 카드로 표시한다.
     private fun renderStops() {
         nearbyStopContainer.removeAllViews()
 
@@ -265,8 +247,8 @@ class MainActivity : AppCompatActivity() {
                 currentLat, currentLon, stop.latitude, stop.longitude
             )
 
-            val card = StopCard.create(
-                this, stop, distance,
+            val card = createStopCard(
+                nearbyStopContainer, stop, distance,
                 directionCache[stop.id] ?: getString(R.string.direction_loading)
             )
             card.setOnClickListener { openBusStopActivity(stop, distance) }
@@ -276,6 +258,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 정류장의 운행 방면을 조회한다.
     private fun loadStopDirection(nodeId: String) {
         if (directionCache.containsKey(nodeId) || !directionLoading.add(nodeId)) {
             return
@@ -311,11 +294,12 @@ class MainActivity : AppCompatActivity() {
         for (i in 0 until nearbyStopContainer.childCount) {
             val card = nearbyStopContainer.getChildAt(i) as? LinearLayout ?: continue
             if (card.tag != nodeId) continue
-            val directionView = card.getChildAt(2) as? TextView ?: continue
+            val directionView = card.findViewById<TextView>(R.id.stopCardDirection) ?: continue
             directionView.text = direction
         }
     }
 
+    // 선택한 정류장의 상세 화면을 연다.
     private fun openBusStopActivity(
         stop: NearbyBusStop,
         distance: Float
@@ -323,10 +307,12 @@ class MainActivity : AppCompatActivity() {
         startActivity(BusStopActivity.createIntent(this, stop, distance))
     }
 
+    // 주변 정류장 지도 화면을 연다.
     private fun openMap() {
         startActivity(Intent(this, NearbyMapActivity::class.java))
     }
 
+    // 사용자가 선택한 권한 허용 결과를 처리한다.
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -342,6 +328,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         locationManager.removeUpdates(locationListener)
         apiExecutor.shutdownNow()

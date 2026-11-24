@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="route_primary">#2163C5</color>
+    <color name="text_primary">#202936</color>
+    <color name="text_secondary">#475467</color>
+    <color name="text_hint">#667085</color>
+    <color name="card_border">#E4E7EC</color>
+    <!-- 여러 화면에서 사용하는 배경과 주의 문구 색상 -->
+    <color name="screen_background">#F4F5F8</color>
+    <color name="text_warning">#C65A47</color>
+</resources>

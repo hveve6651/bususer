@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/bottomMenu"
+    android:layout_width="match_parent"
+    android:layout_height="72dp"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:background="@android:color/white">
+
+    <!-- 홈 메뉴 -->
+    <TextView
+        android:id="@+id/navHome"
+        style="@style/BottomMenuItem"
+        android:text="@string/nav_home" />
+
+    <!-- 경로 메뉴 -->
+    <TextView
+        android:id="@+id/navRoute"
+        style="@style/BottomMenuItem"
+        android:text="@string/nav_route" />
+
+    <!-- 예약 메뉴 -->
+    <TextView
+        android:id="@+id/navReservation"
+        style="@style/BottomMenuItem"
+        android:text="@string/nav_booking" />
+
+    <!-- 내 정보 메뉴 -->
+    <TextView
+        android:id="@+id/navProfile"
+        style="@style/BottomMenuItem"
+        android:text="@string/nav_profile" />
+</LinearLayout>

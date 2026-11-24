@@ -7,7 +7,13 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <application
+        android:name=".BusApplication"
         android:networkSecurityConfig="@xml/route_network_security"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -17,6 +23,9 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.BUSUSER">
+        <!-- 탑승 중 화면이 꺼져도 위치 확인을 계속하는 서비스 -->
+        <service android:name=".AlightingService"
+            android:exported="false" android:foregroundServiceType="location" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -61,6 +70,7 @@
             android:name=".ReservationActivity"
             android:exported="false" />
 
+        <activity android:name=".PaymentActivity" android:exported="false" />
         <activity android:name=".RideActivity" android:exported="false" />
 
         <activity

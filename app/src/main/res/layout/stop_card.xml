@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/bg_card"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- 정류장 이름 -->
+    <TextView
+        android:id="@+id/stopCardName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textSize="18sp"
+        android:textColor="@color/text_primary"
+        android:textStyle="bold" />
+
+    <!-- 정류장 번호 -->
+    <TextView
+        android:id="@+id/stopCardNumber"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:textSize="13sp"
+        android:textColor="@color/text_hint" />
+
+    <!-- 운행 방면 -->
+    <TextView
+        android:id="@+id/stopCardDirection"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingTop="10dp"
+        android:paddingBottom="6dp"
+        android:textSize="14sp"
+        android:textColor="#1565C0"
+        android:visibility="gone" />
+
+    <!-- 현재 위치와의 거리 -->
+    <TextView
+        android:id="@+id/stopCardDistance"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:textSize="14sp"
+        android:textColor="@color/text_hint" />
+</LinearLayout>

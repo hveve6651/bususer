@@ -12,8 +12,6 @@ import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.graphics.toColorInt
-import com.example.bususer.BottomNavigation.dp
-import com.example.bususer.BottomNavigation.showMessage
 import com.example.bususer.BusAPI.BusArrivalInfo
 import com.example.bususer.BusAPI.NearbyBusStop
 import java.util.concurrent.Executors
@@ -26,12 +24,14 @@ class BusStopActivity : Activity() {
         private const val EXTRA_STOP_NAME = "stopName"
         private const val EXTRA_DISTANCE = "distance"
 
+        // 이 화면으로 이동할 때 전달할 정보를 만든다.
         fun createIntent(
             context: Context,
             stop: NearbyBusStop,
             distanceMeters: Float
         ): Intent = createIntent(context, stop.id, stop.name, distanceMeters)
 
+        // 이 화면으로 이동할 때 전달할 정보를 만든다.
         fun createIntent(
             context: Context,
             stopId: String,
@@ -55,6 +55,7 @@ class BusStopActivity : Activity() {
     private var selectedBus: BusArrivalInfo? = null
     private var selectedRadioButton: RadioButton? = null
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_busstop)
@@ -66,6 +67,7 @@ class BusStopActivity : Activity() {
         loadBusArrivals()
     }
 
+    // 전달받은 정류장 이름과 거리를 화면에 표시한다.
     private fun loadStopData() {
         stopId = intent.getStringExtra(EXTRA_STOP_ID).orEmpty()
         tvStopName.text = intent.getStringExtra(EXTRA_STOP_NAME)
@@ -77,6 +79,7 @@ class BusStopActivity : Activity() {
         } else getString(R.string.distance_unavailable)
     }
 
+    // 정류장에 도착할 버스 정보를 조회한다.
     private fun loadBusArrivals() {
         if (stopId.isBlank()) {
             showStatus(getString(R.string.stop_id_missing))
@@ -102,6 +105,7 @@ class BusStopActivity : Activity() {
         }
     }
 
+    // 조회한 버스 도착 정보를 목록으로 표시한다.
     private fun displayBusArrivals(arrivals: List<BusArrivalInfo>) {
         busArrivalContainer.removeAllViews()
         selectedBusId = null
@@ -119,6 +123,7 @@ class BusStopActivity : Activity() {
         }
     }
 
+    // 버스 번호와 도착 정보를 보여주는 카드를 만든다.
     private fun createBusCard(bus: BusArrivalInfo): View {
 
         val card = LinearLayout(this).apply {
@@ -238,6 +243,7 @@ class BusStopActivity : Activity() {
         return card
     }
 
+    // 도착까지 남은 초를 안내 문구로 바꾼다.
     private fun formatArrivalTime(seconds: Int): String = when {
         seconds < 0 -> getString(R.string.information_unavailable)
         seconds == 0 -> getString(R.string.arriving_soon)
@@ -247,6 +253,7 @@ class BusStopActivity : Activity() {
         )
     }
 
+    // 현재 조회 상태를 화면에 표시한다.
     private fun showStatus(message: String) {
         busArrivalContainer.removeAllViews()
         busArrivalContainer.addView(TextView(this).apply {
@@ -258,6 +265,7 @@ class BusStopActivity : Activity() {
         })
     }
 
+    // 화면의 버튼과 메뉴에 클릭 동작을 연결한다.
     private fun setupListeners() {
         findViewById<View>(R.id.btnHome).setOnClickListener {
             BottomNavigation.navigateHome(this)
@@ -302,15 +310,10 @@ class BusStopActivity : Activity() {
                 }
             )
         }
-        BottomNavigation.setup(
-            this,
-            R.id.navHome,
-            R.id.navRoute,
-            R.id.navBookmark,
-            R.id.navProfile
-        )
+        BottomNavigation.setup(this, R.id.navHome)
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         executor.shutdownNow()
         super.onDestroy()

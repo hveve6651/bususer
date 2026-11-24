@@ -1,16 +1,14 @@
 package com.example.bususer
 
-import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.PointF
 import android.location.LocationManager
 import android.os.Bundle
-import android.os.SystemClock
-import android.view.ViewConfiguration
+import android.view.View
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.TextView
-import com.example.bususer.BottomNavigation.showMessage
 import com.example.bususer.BusAPI.NearbyBusStop
 import com.skt.Tmap.TMapMarkerItem
 import com.skt.Tmap.TMapPoint
@@ -29,8 +27,7 @@ class NearbyMapActivity : Activity() {
 
     private var currentLatitude: Double? = null
     private var currentLongitude: Double? = null
-    private var lastClickedMarkerId: String? = null
-    private var lastMarkerClickTime = 0L
+    private var selectedMarkerId: String? = null
 
     companion object {
         private const val LOCATION_REQUEST = 100
@@ -38,9 +35,13 @@ class NearbyMapActivity : Activity() {
         private const val MY_LOCATION_MARKER_ID = "my_location"
     }
 
+    // 화면을 생성하고 데이터와 버튼 동작을 준비한다.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_nearbymap)
+        findViewById<Button>(R.id.selectedStopDetails).setOnClickListener {
+            selectedMarkerId?.let { openBusStop(it) }
+        }
 
         val mapContainer = findViewById<FrameLayout>(R.id.mapContainer)
 
@@ -66,13 +67,8 @@ class NearbyMapActivity : Activity() {
                 finish()
             }
 
-        BottomNavigation.setup(
-            this,
-            R.id.navHome,
-            R.id.navRoute,
-            R.id.navReservation,
-            R.id.navProfile
-        )
+        BottomNavigation.setup(this, R.id.navHome)
+        findViewById<android.view.View>(R.id.bottomMenu).elevation = dp(8).toFloat()
 
         // 위치 버튼을 누르면 좌표와 주변 정류장을 다시 조회한다.
         findViewById<TextView>(R.id.btnMyLocation)
@@ -96,33 +92,13 @@ class NearbyMapActivity : Activity() {
             return
         }
 
-        // 실제 GPS 모드에서는 먼저 위치 권한이 있는지 확인한다.
-        if (checkSelfPermission(
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(
-                Manifest.permission.ACCESS_COARSE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                ),
-                LOCATION_REQUEST
-            )
-            return
-        }
+        if (!ensureLocationPermission(LOCATION_REQUEST)) return
 
         val manager =
             getSystemService(LOCATION_SERVICE) as LocationManager
 
         try {
-            val location = manager.getProviders(true)
-                .mapNotNull { provider ->
-                    manager.getLastKnownLocation(provider)
-                }
-                .maxByOrNull { it.time }
+            val location = manager.latestKnownLocation()
 
             if (location == null) {
                 showMessage(R.string.location_unavailable)
@@ -232,8 +208,8 @@ class NearbyMapActivity : Activity() {
 
         markerIds.clear()
         stopsByMarkerId.clear()
-        lastClickedMarkerId = null
-        lastMarkerClickTime = 0L
+        selectedMarkerId = null
+        findViewById<View>(R.id.selectedStopPanel).visibility = View.GONE
 
         stops.forEachIndexed { index, stop ->
 
@@ -266,10 +242,12 @@ class NearbyMapActivity : Activity() {
         }
     }
 
+    // 지도 마커를 누를 때의 동작을 연결한다.
     private fun setupMarkerClickListener() {
         // 지도 SDK가 전달한 항목 중 실제 정류장 마커를 찾아 클릭을 처리한다.
         tmapView.setOnClickListenerCallBack(
             object : TMapView.OnClickListenerCallback {
+                // 누르기 시작할 때는 지도 기본 동작에 맡긴다.
                 override fun onPressEvent(
                     markerItems: ArrayList<TMapMarkerItem>,
                     poiItems: ArrayList<TMapPOIItem>,
@@ -277,6 +255,7 @@ class NearbyMapActivity : Activity() {
                     screenPoint: PointF
                 ): Boolean = false
 
+                // 지도에서 손을 뗀 위치의 마커 선택을 처리한다.
                 override fun onPressUpEvent(
                     markerItems: ArrayList<TMapMarkerItem>,
                     poiItems: ArrayList<TMapPOIItem>,
@@ -295,25 +274,16 @@ class NearbyMapActivity : Activity() {
         )
     }
 
+    // 선택한 마커에 해당하는 정류장을 처리한다.
     private fun handleMarkerClick(markerId: String) {
-        val now = SystemClock.elapsedRealtime()
-        // 같은 마커를 정해진 시간 안에 다시 누르면 더블클릭으로 판단한다.
-        val isDoubleClick = markerId == lastClickedMarkerId &&
-                now - lastMarkerClickTime <=
-                ViewConfiguration.getDoubleTapTimeout()
-
-        if (isDoubleClick) {
-            lastClickedMarkerId = null
-            lastMarkerClickTime = 0L
-            openBusStop(markerId)
-            return
-        }
-
-        lastClickedMarkerId = markerId
-        lastMarkerClickTime = now
+        val stop = stopsByMarkerId[markerId] ?: return
+        selectedMarkerId = markerId
+        findViewById<TextView>(R.id.selectedStopName).text = stop.name
+        findViewById<View>(R.id.selectedStopPanel).visibility = View.VISIBLE
         tmapView.showCallOutViewWithMarkerItemID(markerId)
     }
 
+    // 선택한 마커의 정류장 상세 화면을 연다.
     private fun openBusStop(markerId: String) {
         val stop = stopsByMarkerId[markerId] ?: return
         val latitude = currentLatitude
@@ -337,6 +307,7 @@ class NearbyMapActivity : Activity() {
         startActivity(intent)
     }
 
+    // 사용자가 선택한 권한 허용 결과를 처리한다.
     override fun onRequestPermissionsResult(
         requestCode: Int,
         permissions: Array<out String>,
@@ -359,6 +330,7 @@ class NearbyMapActivity : Activity() {
         }
     }
 
+    // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
         executor.shutdownNow()
         super.onDestroy()

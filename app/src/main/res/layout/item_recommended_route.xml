@@ -10,37 +10,41 @@
     android:orientation="vertical"
     android:padding="18dp">
 
+    <!-- 추천 경로 제목 -->
     <TextView
         android:id="@+id/recommendedCardTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#2163C5"
+        android:textColor="@color/route_primary"
         android:textSize="14sp"
         android:textStyle="bold" />
 
+    <!-- 소요 시간과 환승 요약 -->
     <TextView
         android:id="@+id/recommendedCardSummary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:textColor="#202936"
+        android:textColor="@color/text_primary"
         android:textSize="17sp"
         android:textStyle="bold" />
 
+    <!-- 이용할 버스 정보 -->
     <TextView
         android:id="@+id/recommendedCardBuses"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:textColor="#475467"
+        android:textColor="@color/text_secondary"
         android:textSize="14sp" />
 
+    <!-- 상세 보기 안내 -->
     <TextView
         android:id="@+id/recommendedCardAction"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
         android:text="@string/recommended_card_details"
-        android:textColor="#2163C5"
+        android:textColor="@color/route_primary"
         android:textSize="12sp" />
 </LinearLayout>
