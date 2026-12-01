@@ -1,11 +1,14 @@
 package com.example.bususer
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -39,11 +42,19 @@ class MainActivity : AppCompatActivity() {
     private val directionCache = mutableMapOf<String, String>()
     private val directionLoading = mutableSetOf<String>()
 
+    private val locationHandler = Handler(Looper.getMainLooper())
+    private var waitingForLocation = false
+    private var locationVersion = 0
+    private val locationTimeout = Runnable {
+        if (waitingForLocation) showLocationFailure(R.string.home_location_timeout)
+    }
+
     private val locationListener = object : LocationListener {
         // 새로 받은 위치를 현재 작업에 반영한다.
         override fun onLocationChanged(location: Location) {
+            if (!waitingForLocation || !isValidCoordinate(location.latitude, location.longitude)) return
+            stopLocationRequest()
             loadNearbyStops(location.latitude, location.longitude)
-            locationManager.removeUpdates(this)
         }
     }
 
@@ -95,7 +106,7 @@ class MainActivity : AppCompatActivity() {
             renderStops()
         }
         if (TmapAPI.USE_TEST_LOCATION) {
-            loadNearbyStops(TmapAPI.TEST_LATITUDE, TmapAPI.TEST_LONGITUDE)
+            loadNearbyStops(TmapAPI.TEST_LATITUDE, TmapAPI.TEST_LONGITUDE, testLocation = true)
         } else {
             requestLocation()
         }
@@ -109,42 +120,57 @@ class MainActivity : AppCompatActivity() {
 
     // 저장된 위치를 확인하거나 새 위치 수신을 시작한다.
     private fun startLocation(forceRefresh: Boolean = false) {
+        stopLocationRequest()
+        locationVersion++
         try {
-            locationManager.removeUpdates(locationListener)
-
             if (!forceRefresh) {
                 val lastLocation = locationManager.latestKnownLocation()
-
-                if (lastLocation != null) {
+                if (lastLocation != null && isValidCoordinate(lastLocation.latitude, lastLocation.longitude)) {
                     loadNearbyStops(lastLocation.latitude, lastLocation.longitude)
                     return
                 }
             }
 
-            val provider = when {
-                locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ->
-                    LocationManager.GPS_PROVIDER
-
-                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ->
-                    LocationManager.NETWORK_PROVIDER
-
-                else -> {
-                    tvStopStatus.setText(R.string.location_service_required)
-                    return
-                }
+            // GPS와 네트워크 위치를 같이 요청하고 먼저 받은 유효한 위치를 사용한다.
+            val precise = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+            val providers = locationManager.getProviders(true).filter {
+                it == LocationManager.NETWORK_PROVIDER || (precise && it == LocationManager.GPS_PROVIDER)
+            }
+            if (providers.isEmpty()) {
+                showLocationFailure(R.string.location_service_required)
+                return
             }
 
             tvLocation.setText(R.string.checking_location)
             tvStopStatus.setText(R.string.refreshing_current_location)
-            locationManager.requestLocationUpdates(provider, 1000L, 0f, locationListener)
-        } catch (e: SecurityException) {
-            tvStopStatus.setText(R.string.location_permission_required)
+            waitingForLocation = true
+            for (provider in providers) {
+                locationManager.requestLocationUpdates(provider, 1000L, 0f, locationListener)
+            }
+            locationHandler.postDelayed(locationTimeout, 12_000L)
+        } catch (_: SecurityException) {
+            showLocationFailure(R.string.location_permission_required)
+        } catch (_: IllegalArgumentException) {
+            showLocationFailure(R.string.home_location_timeout)
         }
     }
 
+    private fun stopLocationRequest() {
+        waitingForLocation = false
+        locationHandler.removeCallbacks(locationTimeout)
+        runCatching { locationManager.removeUpdates(locationListener) }
+    }
+
+    private fun showLocationFailure(message: Int) {
+        stopLocationRequest()
+        tvLocation.setText(R.string.home_location_unavailable)
+        tvStopStatus.setText(message)
+    }
 
     // 현재 좌표 주변의 정류장을 조회한다.
-    private fun loadNearbyStops(latitude: Double, longitude: Double) {
+    private fun loadNearbyStops(latitude: Double, longitude: Double, testLocation: Boolean = false) {
+        val version = ++locationVersion
 
         // 주소와 정류장 조회가 끝나기 전까지 사용자에게 로딩 상태를 보여준다.
         tvLocation.setText(R.string.checking_location)
@@ -159,9 +185,9 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 runOnUiThread {
-                    if (isScreenClosed) return@runOnUiThread
+                    if (isScreenClosed || version != locationVersion) return@runOnUiThread
 
-                    tvLocation.text = if (TmapAPI.USE_TEST_LOCATION) {
+                    tvLocation.text = if (testLocation) {
                         getString(R.string.test_location_format, address)
                     } else {
                         address
@@ -176,9 +202,9 @@ class MainActivity : AppCompatActivity() {
                 )
 
                 runOnUiThread {
-                    if (isScreenClosed) return@runOnUiThread
+                    if (isScreenClosed || version != locationVersion) return@runOnUiThread
 
-                    tvLocation.text = if (TmapAPI.USE_TEST_LOCATION) {
+                    tvLocation.text = if (testLocation) {
                         getString(R.string.test_location_address_failed)
                     } else {
                         getString(R.string.address_lookup_failed)
@@ -193,7 +219,7 @@ class MainActivity : AppCompatActivity() {
                 val stops = BusAPI.getNearbyStops(latitude, longitude)
 
                 runOnUiThread {
-                    if (isScreenClosed) return@runOnUiThread
+                    if (isScreenClosed || version != locationVersion) return@runOnUiThread
 
                     allStops = stops
                     currentLat = latitude
@@ -204,7 +230,7 @@ class MainActivity : AppCompatActivity() {
 
             } catch (e: Exception) {
                 runOnUiThread {
-                    if (!isScreenClosed) {
+                    if (!isScreenClosed && version == locationVersion) {
                         tvStopStatus.text = getString(
                             R.string.stop_query_failed_format,
                             e.message.orEmpty()
@@ -311,14 +337,15 @@ class MainActivity : AppCompatActivity() {
             if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
                 startLocation(forceRefresh = true)
             } else {
-                tvStopStatus.setText(R.string.location_permission_denied)
+                locationVersion++
+                showLocationFailure(R.string.location_permission_denied)
             }
         }
     }
 
     // 화면 종료 시 작업과 콜백을 정리한다.
     override fun onDestroy() {
-        locationManager.removeUpdates(locationListener)
+        stopLocationRequest()
         apiExecutor.shutdownNow()
         super.onDestroy()
     }

@@ -11,7 +11,7 @@ import java.net.URL
 // 로그인 세션으로 서버가 추천 순서로 정렬한 경로를 받아 온다.
 object RouteAPI {
     const val DEFAULT_SERVER = "https://busgil.xyz"
-    private const val OLD_DEFAULT_SERVER = "http://10.0.2.2:3000"
+    private const val OLD_DEFAULT_SERVER = "https://busgil.xyz"
 
     data class Place(val name: String, val latitude: Double, val longitude: Double)
     data class Point(val latitude: Double, val longitude: Double)
@@ -30,13 +30,10 @@ object RouteAPI {
     // 저장된 서버 주소를 읽고, 설정이 없으면 기본 주소를 사용한다.
     fun serverAddress(context: Context): String {
         val settings = context.getSharedPreferences("destination_route", Context.MODE_PRIVATE)
-        val saved = settings.getString("server", null)
-        if (!settings.getBoolean("server_default_migrated", false)) {
-            val edit = settings.edit().putBoolean("server_default_migrated", true)
-            val useNewDefault = saved?.trim()?.trimEnd('/') == OLD_DEFAULT_SERVER
-            if (useNewDefault) edit.remove("server")
-            edit.apply()
-            if (useNewDefault) return DEFAULT_SERVER
+        val saved = settings.getString("server", null)?.trim()?.trimEnd('/')
+        if (saved == OLD_DEFAULT_SERVER) {
+            settings.edit().remove("server").apply()
+            return DEFAULT_SERVER
         }
         return serverAddress(saved ?: DEFAULT_SERVER)
     }
@@ -48,7 +45,7 @@ object RouteAPI {
         require(uri.scheme in listOf("http", "https") && !uri.host.isNullOrBlank() &&
                 uri.userInfo == null && uri.path.orEmpty().isEmpty() &&
                 uri.query == null && uri.fragment == null) {
-            "서버 주소를 확인해 주세요. 예: https://busgil.xyz"
+            "서버 주소를 확인해 주세요. 예: http://10.0.2.2:3000"
         }
         return address
     }

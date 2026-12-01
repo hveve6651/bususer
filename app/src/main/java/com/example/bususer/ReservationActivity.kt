@@ -90,6 +90,8 @@ class ReservationActivity : Activity() {
                     reservation.routeTitle.ifBlank {
                         getString(R.string.route_title_format, reservation.routeNumber)
                     }
+                val state = reservation.boardingStatus
+                val completed = state == BoardingStatus.COMPLETED
                 val recommended = reservation.routeKey.isNotBlank() || reservation.routeSnapshot.isNotBlank()
                 card.findViewById<Button>(R.id.btnReservationDetails).apply {
                     isVisible = recommended
@@ -97,9 +99,9 @@ class ReservationActivity : Activity() {
                         startActivity(RecommendedRouteActivity.createReservationIntent(this@ReservationActivity, reservation.id))
                     }
                 }
-                // 추천 경로 예약은 탑승 예약 전에도 상세 버튼 옆에서 삭제할 수 있다.
+                // 완료 내역에 삭제 버튼을 표시하되 결제가 남아 있으면 숨긴다.
                 card.findViewById<Button>(R.id.btnDeleteReservation).apply {
-                    isVisible = recommended && reservation.pendingPaymentLeg == 0
+                    isVisible = (completed || recommended) && reservation.pendingPaymentLeg == 0
                     setOnClickListener { button -> cancelReservation(reservation, button, deleting = true) }
                 }
                 card.findViewById<TextView>(R.id.reservationBoardingStop).text =
@@ -112,7 +114,6 @@ class ReservationActivity : Activity() {
                 }
                 card.findViewById<TextView>(R.id.reservationSavedAt).text =
                     getString(R.string.local_reservation_saved_time, dateFormat.format(Date(reservation.createdAt)))
-                val state = reservation.boardingStatus
                 card.findViewById<Button>(R.id.btnConfirmBoarding).apply {
                     isVisible = state != BoardingStatus.PENDING
                     isEnabled = reservation.pendingPaymentLeg > 0 || state != BoardingStatus.COMPLETED
@@ -132,7 +133,7 @@ class ReservationActivity : Activity() {
                     }
                 }
                 card.findViewById<Button>(R.id.btnCancelReservation).apply {
-                    isVisible = reservation.pendingPaymentLeg == 0
+                    isVisible = !completed && reservation.pendingPaymentLeg == 0
                     val pending = state == BoardingStatus.PENDING
                     setText(if (pending) R.string.local_reservation_reserve_boarding
                         else R.string.local_reservation_cancel)

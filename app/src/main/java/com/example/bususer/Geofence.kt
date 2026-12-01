@@ -18,7 +18,7 @@ import android.annotation.SuppressLint
 class Geofence(private val activity: Activity) {
     companion object {
         // false로 바꾸면 위치 권한 요청과 100m 제한을 모두 건너뛴다.
-        const val ENABLED = false
+        const val ENABLED = true
         const val RADIUS_METERS = 100f
         private const val REQUEST_LOCATION = 3001
         private const val TIMEOUT_MS = 20000L

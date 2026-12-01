@@ -17,7 +17,7 @@ import org.json.JSONObject
 object TmapAPI {
 
     // true이면 발표·테스트용 고정 좌표를, false이면 기기의 실제 GPS를 사용한다.
-    internal const val USE_TEST_LOCATION = true
+    internal const val USE_TEST_LOCATION = false
     internal const val TEST_LATITUDE = 35.162356
     internal const val TEST_LONGITUDE = 128.107108
 

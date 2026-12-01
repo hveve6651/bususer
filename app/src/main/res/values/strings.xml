@@ -104,6 +104,8 @@
 
     <!-- 화면 상태 및 안내 -->
     <string name="select_route_from_home">홈 화면에서 정류장과 버스를 선택해 주세요.</string>
+    <string name="home_location_unavailable">현재 위치 확인 실패</string>
+    <string name="home_location_timeout">현재 위치를 받지 못했습니다. 위치 갱신 버튼을 다시 눌러 주세요.</string>
     <string name="location_service_required">위치 서비스를 활성화해 주세요.</string>
     <string name="location_permission_required">위치 권한이 필요합니다.</string>
     <string name="location_permission_denied">위치 권한이 거부되었습니다.</string>
